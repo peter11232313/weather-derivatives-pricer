@@ -111,8 +111,12 @@ public final class SettlementIndex {
 
   /** {@code max(0, base − (tmax + tmin) / 2)} in exact decimal arithmetic. */
   private static BigDecimal exactDailyHddDegC(DailyTemp day, BigDecimal baseC) {
+    // Tmax = Tmin (every simulated day, spec 007): (v + v) / 2 = v exactly, so skip the second
+    // conversion, the addition and the division.
     BigDecimal meanTempC =
-        BigDecimal.valueOf(day.tmaxC()).add(BigDecimal.valueOf(day.tminC())).divide(TWO);
+        day.tmaxC() == day.tminC()
+            ? BigDecimal.valueOf(day.tmaxC())
+            : BigDecimal.valueOf(day.tmaxC()).add(BigDecimal.valueOf(day.tminC())).divide(TWO);
     return baseC.subtract(meanTempC).max(BigDecimal.ZERO);
   }
 }
