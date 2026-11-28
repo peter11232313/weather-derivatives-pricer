@@ -230,6 +230,19 @@ Contents
 | 5j.4 | Review round 1: float equality. `m2 == 0.0` missed equal non-dyadic indices (456.1 × 9 → G1 = 1.21, next to sd = 0), and decimal linear means left SE ≈ 1e-15 (t = 7e14). | Skewness is empty when all inputs are exactly equal (the fit's own rule); SE ≤ 1e-12·|slope| counts as an exact trend. Both pinned by tests written first. |
 | 5j.5 | Invalid city names (`../x`) now get their 404 from the currency check. | Accepted: same status, file still never read; the loader's own tests keep covering its name check. |
 
+## 5k. Spec 007 — daily temperature simulation (seasonal OU)
+
+| # | Difficulty / question | Resolution and rationale |
+| --- | --- | --- |
+| 5k.1 | The draft's AC2 tolerances (φ ±0.01, σ_m ±0.1) were only about 2 standard errors at 40 years, so a fixed seed had about a 25% chance of a false failure, and re-seeding is not allowed. | Planner question; owner: 4 standard errors computed in the test from the true parameters. Seed 42 fixed before the first run; it passed. |
+| 5k.2 | The fit must skip missing days, but `DailyTemps.get` throws, and catching and ignoring it breaks the style guide. Building a `DailyTemps` per simulated path (a `HashMap` + `Map.copyOf`) is slow. | Owner approved two additions outside `model`: `DailyTemps.find` → `Optional`, and `SettlementIndex.indexHddDegC(contract, List<DailyTemp>)`, to which the old overload delegates, so the simulation uses the same settlement code by construction. |
+| 5k.3 | The new overload made a bare `null` in an existing test ambiguous (javac: 引用不明确), so test-writer reported BLOCKED. | Owner: cast to `(DailyTemps) null` in that one test; same NPE and message check. |
+| 5k.4 | Normal equations vs QR for the seasonal fit. | Householder QR on the n × 6 design: error grows with κ(X), not κ(X)²; the intercept and trend columns are correlated. Noise-free coefficients come back well within 1e-9. |
+| 5k.5 | A noise-free history gives φ̂ as a ratio of 1e-15 rounding errors (possibly outside (−1, 1)). | Exact-fit rule like amendment C's: RMS(X) ≤ 1e-12 · RMS(T) → φ = 0, σ = 0, no autocorrelation. |
+| 5k.6 | Statistics conventions. | Sample sd n − 1 (two-pass), 0.0 for one path (no NaN); mean exactly the common value when all paths agree; quantiles Hyndman–Fan type 7 (R/NumPy default); `StrictMath` for the harmonics. |
+| 5k.7 | A test expected 3652 days for 1991–2000. | 2000 is a leap year (divisible by 400): 3653 days. Test corrected with owner OK; the code was right. |
+| 5k.8 | 1M paths × 90 days with 1-dp rounding took 226 s (planner estimate 30–60 s). | The BigDecimal `divide` and second `valueOf` dominated. With Tmax = Tmin, (v + v)/2 = v exactly, so skip them: 60 s, bit-identical result. Unrounded: 8 s. A double fast path with a tie fallback is possible later. |
+
 ## 6. Workflow lessons
 
 - **Tests first, always.** A red commit precedes every implementation; tests are never weakened. Reviews only ever added tests.
@@ -260,6 +273,7 @@ Contents
 | One Copernicus download at a time | PROGRESS.md |
 | Normal index-distribution pricing; in-house Cody erfc; min 5 / 10 seasons | spec 005 |
 | REST endpoint: Spring Boot via Gradle platform; all methods in one call; localhost only | spec 006 |
+| Daily seasonal OU: K = 2 harmonics, monthly σ, stationary start, QR fit, seeded `L64X128MixRandom` | spec 007 |
 
 ## 8. Still open
 

@@ -1,6 +1,6 @@
 # Progress
 
-_Last updated: 2026-11-26_
+_Last updated: 2026-11-29_
 
 ## Done
 - **Spec 001 — HDD index engine**: merged to `main` via [PR #1](https://github.com/peter11232313/weather-derivatives-pricer/pull/1) (`733d5f3`). CI green on Linux.
@@ -49,13 +49,17 @@ _Last updated: 2026-11-26_
 - **Spec 006 amendment A — look-ahead guard**: merged to `main` via [PR #18](https://github.com/peter11232313/weather-derivatives-pricer/pull/18) (`7e365e6`). Reviewed by `code-reviewer` and `quant-reviewer`: both `VERDICT: PASS` in round 1; quant SHOULD fixed (target before the window is a hindcast, not a walk-forward back-test; README `+2` note for long periods).
   - `POST /price` rejects `firstSeasonYear ≤ targetSeasonYear ≤ lastSeasonYear` with 400 (before `load()`); target before the window allowed; library unchanged. One test input changed (CALL row target 2001 → 2000, owner OK).
   - 414 Java tests green (5 new); spotless + javadoc clean; 7/7 criteria ticked.
-- **Spec 006 amendment B — `priceGbp` renamed `expectedPayoffGbp`**: on branch `feat/006b-expected-payoff-name` (PR pending).
+- **Spec 006 amendment B — `priceGbp` renamed `expectedPayoffGbp`**: merged to `main` via [PR #21](https://github.com/peter11232313/weather-derivatives-pricer/pull/21).
   - JSON only, **breaking**, no alias: `burn`/`normal` (also under `detrended`) now send `expectedPayoffGbp`; library names unchanged (`BurnResult.burnPriceGbp`).
   - 423 Java tests green (9 new: 2 endpoint + 7 for the recursive `assertNoFieldAnywhere`); spotless + javadoc clean; 4/4 criteria ticked.
-- **Spec 006 amendment C — settlement currency, trend t-stat, normal skewness**: on branch `feat/006c-currency-trend-diagnostics` (PR pending; built in worktree `../wdp-007`).
+- **Spec 006 amendment C — settlement currency, trend t-stat, normal skewness**: merged to `main` via [PR #27](https://github.com/peter11232313/weather-derivatives-pricer/pull/27) (`9066baf`).
   - `pricer.settlement-currency.<city>` (default `london=GBP`, only GBP accepted); unconfigured city → 404 before any file is read; response `currency`.
   - `detrended.slopeTStat` / `slopeSignificant` (|t| ≥ 2, rule of thumb); `normal.seasonCount` / `indexSkewness` (G1), plain and detrended. Prices unchanged.
   - 459 Java tests green (45 new); spotless + javadoc clean; 10/10 criteria ticked. Review round 1: code BLOCKED on float equality for skewness (fixed test-first), quant PASS with SHOULDs (fixed). Round 2: both `VERDICT: PASS`.
+- **Spec 007 — daily temperature simulation (seasonal OU, library)**: on branch `feat/007-ou-daily-simulation` (PR pending; built in worktree `../wdp-007`).
+  - `SeasonalMean`, `OuModel`, `OuFitDiagnostics`, `OuModelFit` (QR least squares, φ on consecutive-day pairs, monthly σ, exact-fit rule), `OuSimulation` / `OuSimulationResult` (seeded `L64X128MixRandom`, stationary start, type-7 quantiles); `DailyTemps.find`, `SettlementIndex` list overload.
+  - 535 Java tests green (76 new); spotless + javadoc clean. Owner OKs: AC2 at 4 computed standard errors; the two additions outside `model`; `(DailyTemps) null` cast in one existing test; a test's day count corrected (2000 is a leap year).
+  - Timing, 1M paths × 90 days: 8 s unrounded; 1-dp rounding 226 s → 60 s after skipping the decimal mean when Tmax = Tmin.
 - **London 1991-01-02..2001-12-30 published (2026-11-21)** with the 09–09 windows from the years downloaded so far: 4,016 rows, 9 midpoint days. 10 seasons, tick £20, 1 dp: Jan call K400 burn £436 (se £178), normal £456; Nov–Mar call K1800 burn £1,458 (se £509), normal £1,482. Detrended slopes not significant (Jan −0.077 ± 0.134 °C/yr); a 2026 target extrapolates noise.
 
 ## Next
@@ -63,7 +67,8 @@ _Last updated: 2026-11-26_
 2. Real burn on 1991–2023 London seasons once the data is published.
 3. Real detrended burn on London once 1991–2023 is published (needs ≥ 10 seasons).
 4. ERA5-vs-Met Office station bias check (needs observed Heathrow data).
-5. Later: CDD index, collars/strips, OU daily simulation; kernel-density amendment to spec 005.
+5. Spec 006 amendment for the OU price in `POST /price` (look-ahead guards, default 100,000 paths, seed in the request).
+6. Later: CDD index, collars/strips; kernel-density amendment to spec 005; harmonic σ or conditional start for the OU model.
 
 ## Open questions
 **Data guards**

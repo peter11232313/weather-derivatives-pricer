@@ -14,6 +14,7 @@ Prices HDD/CDD weather derivatives on European cities using ERA5 temperatures.
 | [004](docs/specs/004-detrended-burn.md) | Detrended burn analysis | done |
 | [005](docs/specs/005-index-distribution.md) | Index-distribution pricing (normal) | done |
 | [006](docs/specs/006-rest-price-endpoint.md) | REST price endpoint | done |
+| [007](docs/specs/007-ou-daily-simulation.md) | Daily temperature simulation (seasonal OU, library) | done |
 
 See [docs/PROGRESS.md](docs/PROGRESS.md) for what's next.
 
@@ -199,6 +200,28 @@ double priceGbp = IndexDistributionPricing.expectedPayoffGbp(call, 400.0, 50.0);
 
 The normal CDF is in-house (W. J. Cody's erfc), so there is no new dependency. The fitted
 σ is itself uncertain (about ±25% with 10 seasons), which the price does not include.
+
+## Daily OU simulation (spec 007)
+Fits a daily model to every day of the history and prices any contract by Monte Carlo:
+`T_t = S(t) + X_t`, where `S(t)` is a seasonal mean (intercept, linear trend, two harmonics,
+fitted by least squares) and `X_t = φ·X_{t−1} + σ_m·ε_t` is a daily AR(1), the exact daily
+form of an Ornstein–Uhlenbeck process, with one σ per calendar month. Missing days are
+skipped (a gap breaks an AR pair). At least 3 × 365 days and 20 residuals per month:
+
+```java
+OuModel m = OuModelFit.fit(temps, LocalDate.of(1991, 1, 1), LocalDate.of(2023, 12, 31));
+m.ar1Phi(); m.sigmaC(Month.JANUARY); m.meanReversionPerDay(); m.diagnostics();
+
+OuSimulationResult r = OuSimulation.price(m, call, 2024, 100_000, 42L); // paths, seed
+r.expectedPayoffGbp(); r.stdErrorGbp(); r.indexQ05HddDegC(); r.indexQ95HddDegC();
+```
+
+Each path starts from the model's stationary distribution the day before accrual, extends the
+trend to the target season, and settles through the same `SettlementIndex` and `HddPayoff` code
+as burn (rounding and cap included). The seed fixes the result: one `L64X128MixRandom`
+generator (JDK, no new dependency) draws in a documented order. Prices are undiscounted, with no
+risk loading, and do not include the uncertainty of the fitted parameters. 1,000,000 paths
+over a 90-day season take about 8 s unrounded and 60 s with 1-decimal settlement rounding.
 
 ## REST price endpoint (spec 006)
 A local HTTP server (Spring Boot) prices a contract with every method in one call. It binds to

@@ -3,6 +3,15 @@
 ## Unreleased
 
 ### Added
+- pricer (spec 007): daily temperature simulation (library). `OuModelFit.fit` fits a seasonal
+  mean (intercept, trend, two harmonics; Householder QR least squares), a daily AR(1) /
+  Ornstein–Uhlenbeck coefficient on consecutive-day pairs and one σ per calendar month, with
+  diagnostics (`OuFitDiagnostics`). `OuSimulation.price` prices an `HddContract` for a target
+  season by seeded Monte Carlo (`L64X128MixRandom`, stationary start, 1..1,000,000 paths) and
+  returns `OuSimulationResult`: expected payoff, MC standard error, payoff sd / min / max, index
+  mean, sd and 5/50/95% quantiles. New `DailyTemps.find(LocalDate)` and
+  `SettlementIndex.indexHddDegC(HddContract, List<DailyTemp>)`; the existing `DailyTemps`
+  overload delegates to it (results unchanged). No new dependency.
 - pricer (spec 006): REST endpoint (Spring Boot 4.1.3, localhost only). `POST /price` returns
   burn, normal and (with `targetSeasonYear`) detrended burn and normal prices in one call;
   `GET /health`. Strict JSON; errors are `{error, message}` with 400 / 404 / 422 / 500.
