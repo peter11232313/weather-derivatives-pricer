@@ -197,7 +197,9 @@ class SettlementIndexTest {
     assertMessageContains(
         assertThrows(
             NullPointerException.class,
-            () -> SettlementIndex.indexHddDegC(januaryCall(JAN_2001, OptionalInt.empty()), null)),
+            () ->
+                SettlementIndex.indexHddDegC(
+                    januaryCall(JAN_2001, OptionalInt.empty()), (DailyTemps) null)),
         "temps");
   }
 
@@ -255,5 +257,90 @@ class SettlementIndexTest {
                 SettlementIndex.indexHddDegC(
                     januaryCall(JAN_2001, OptionalInt.empty()), DailyTemps.of(List.of())));
     assertMessageContains(ex, "2001-01-01");
+  }
+
+  // --- Spec 007 (scope, decision 5): list overload used by simulated paths ---
+
+  /** January 2001 with a different, non-round temperature every day (some days above base). */
+  private static List<DailyTemp> varyingJanuary2001() {
+    List<DailyTemp> days = new ArrayList<>();
+    for (int k = 0; k < 31; k++) {
+      double tmaxC = 4.37 + 0.731 * k;
+      days.add(new DailyTemp(LocalDate.of(2001, 1, 1).plusDays(k), tmaxC, tmaxC - 4.13));
+    }
+    return days;
+  }
+
+  @Test
+  void spec007_listOverloadUnrounded_equalsDailyTempsVersionBitwise() {
+    List<DailyTemp> days = varyingJanuary2001();
+    HddContract c = januaryCall(JAN_2001, OptionalInt.empty());
+    // assertEquals(double, double) without delta compares bits.
+    assertEquals(
+        SettlementIndex.indexHddDegC(c, DailyTemps.of(days)),
+        SettlementIndex.indexHddDegC(c, days));
+  }
+
+  @Test
+  void spec007_listOverloadRounded_equalsDailyTempsVersionBitwise() {
+    List<DailyTemp> days = varyingJanuary2001();
+    for (int decimals = 0; decimals <= HddContract.MAX_DAILY_HDD_DECIMALS; decimals++) {
+      HddContract c = januaryCall(JAN_2001, OptionalInt.of(decimals));
+      assertEquals(
+          SettlementIndex.indexHddDegC(c, DailyTemps.of(days)),
+          SettlementIndex.indexHddDegC(c, days),
+          "decimals=" + decimals);
+    }
+  }
+
+  @Test
+  void spec007_listOverloadLeapSeason_accrues152Days() {
+    // same as ac5: Tmax = Tmin = 17 -> daily HDD 1.0; Nov 1991 - Mar 1992 = 152 days
+    List<DailyTemp> days =
+        constantDays(LocalDate.of(1991, 11, 1), LocalDate.of(1992, 3, 31), 17.0, 17.0);
+    assertEquals(152.0, SettlementIndex.indexHddDegC(novMarCall1991(OptionalInt.of(1)), days));
+    assertEquals(
+        152.0, SettlementIndex.indexHddDegC(novMarCall1991(OptionalInt.empty()), days), TOL);
+  }
+
+  @Test
+  void spec007_listOverloadWrongCount_exceptionNamesCount() {
+    // 30 days for a 31-day January
+    List<DailyTemp> days = varyingJanuary2001().subList(0, 30);
+    IllegalArgumentException ex =
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> SettlementIndex.indexHddDegC(januaryCall(JAN_2001, OptionalInt.empty()), days));
+    assertMessageContains(ex, "30");
+    assertMessageContains(ex, "31");
+  }
+
+  @Test
+  void spec007_listOverloadWrongDate_exceptionNamesAccrualDay() {
+    // 31 entries, but 2001-01-15 is replaced by 2001-02-15
+    List<DailyTemp> days = new ArrayList<>(varyingJanuary2001());
+    days.set(14, new DailyTemp(LocalDate.of(2001, 2, 15), 10.0, 5.0));
+    for (OptionalInt decimals : List.of(OptionalInt.empty(), OptionalInt.of(1))) {
+      IllegalArgumentException ex =
+          assertThrows(
+              IllegalArgumentException.class,
+              () -> SettlementIndex.indexHddDegC(januaryCall(JAN_2001, decimals), days));
+      assertMessageContains(ex, "2001-01-15");
+    }
+  }
+
+  @Test
+  void spec007_listOverloadNullArguments_throwNullPointerException() {
+    List<DailyTemp> days = varyingJanuary2001();
+    assertMessageContains(
+        assertThrows(NullPointerException.class, () -> SettlementIndex.indexHddDegC(null, days)),
+        "contract");
+    assertMessageContains(
+        assertThrows(
+            NullPointerException.class,
+            () ->
+                SettlementIndex.indexHddDegC(
+                    januaryCall(JAN_2001, OptionalInt.empty()), (List<DailyTemp>) null)),
+        "accrualDays");
   }
 }
