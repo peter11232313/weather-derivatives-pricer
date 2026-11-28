@@ -166,9 +166,9 @@ class OuModelFitTest {
     assertEquals(C2, s.cos2C(), 1e-9, "c2");
     assertEquals(S2, s.sin2C(), 1e-9, "s2");
     assertEquals(last, m.lastDay());
-    // 10 years with 1992 and 1996 leap: 3652 days, one run
-    assertEquals(3652, m.diagnostics().dayCount());
-    assertEquals(3651, m.diagnostics().pairCount());
+    // 10 years with 1992, 1996 and 2000 leap (2000 is divisible by 400): 3653 days, one run
+    assertEquals(3653, m.diagnostics().dayCount());
+    assertEquals(3652, m.diagnostics().pairCount());
   }
 
   @Test
