@@ -6,6 +6,9 @@ import com.weatherderivatives.pricer.index.HddIndex;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 /** The settlement index of an HDD contract (spec 003). */
@@ -40,25 +43,80 @@ public final class SettlementIndex {
   public static double indexHddDegC(HddContract contract, DailyTemps temps) {
     Objects.requireNonNull(contract, "contract");
     Objects.requireNonNull(temps, "temps");
-    LocalDate start = contract.accrualStart();
     LocalDate end = contract.accrualEndInclusive();
+    List<DailyTemp> accrualDays = new ArrayList<>(accrualDayCount(contract));
+    for (LocalDate date = contract.accrualStart(); !date.isAfter(end); date = date.plusDays(1)) {
+      accrualDays.add(temps.get(date));
+    }
+    return indexHddDegC(contract, accrualDays);
+  }
+
+  /**
+   * Computes the contract's cumulative HDD index from the accrual days themselves (spec 007: a
+   * simulated path). Same rules, and bit for bit the same result, as {@link
+   * #indexHddDegC(HddContract, DailyTemps)} on a series holding these days.
+   *
+   * @param contract the contract terms
+   * @param accrualDays one entry per accrual day, in date order from {@code accrualStart()} to
+   *     {@code accrualEndInclusive()}
+   * @return the index in °C·day
+   * @throws NullPointerException if an argument or element is null
+   * @throws IllegalArgumentException if the list has the wrong number of days (names both counts)
+   *     or an entry's date is not the accrual day at its position (names that accrual day)
+   */
+  public static double indexHddDegC(HddContract contract, List<DailyTemp> accrualDays) {
+    Objects.requireNonNull(contract, "contract");
+    Objects.requireNonNull(accrualDays, "accrualDays");
+    int expectedDays = accrualDayCount(contract);
+    if (accrualDays.size() != expectedDays) {
+      throw new IllegalArgumentException(
+          "accrualDays has "
+              + accrualDays.size()
+              + " entries but the accrual period "
+              + contract.accrualStart()
+              + ".."
+              + contract.accrualEndInclusive()
+              + " has "
+              + expectedDays
+              + " days");
+    }
+    LocalDate date = contract.accrualStart();
+    for (DailyTemp day : accrualDays) {
+      Objects.requireNonNull(day, "accrualDays element");
+      if (!day.date().equals(date)) {
+        throw new IllegalArgumentException(
+            "accrualDays entry for accrual day " + date + " has date " + day.date());
+      }
+      date = date.plusDays(1);
+    }
+    double baseC = contract.baseC();
     if (contract.dailyHddDecimals().isEmpty()) {
-      return HddIndex.cumulativeHddDegC(temps, start, end, contract.baseC());
+      // Same summation (DoubleStream.sum) and daily formula as HddIndex.cumulativeHddDegC.
+      return accrualDays.stream().mapToDouble(day -> Math.max(0.0, baseC - day.meanTempC())).sum();
     }
     int decimals = contract.dailyHddDecimals().getAsInt();
-    BigDecimal baseC = BigDecimal.valueOf(contract.baseC());
+    BigDecimal exactBaseC = BigDecimal.valueOf(baseC);
     BigDecimal total = BigDecimal.ZERO.setScale(decimals);
-    for (LocalDate date = start; !date.isAfter(end); date = date.plusDays(1)) {
-      DailyTemp day = temps.get(date);
-      total = total.add(exactDailyHddDegC(day, baseC).setScale(decimals, RoundingMode.HALF_UP));
+    for (DailyTemp day : accrualDays) {
+      total =
+          total.add(exactDailyHddDegC(day, exactBaseC).setScale(decimals, RoundingMode.HALF_UP));
     }
     return total.doubleValue();
   }
 
+  private static int accrualDayCount(HddContract contract) {
+    return Math.toIntExact(
+        ChronoUnit.DAYS.between(contract.accrualStart(), contract.accrualEndInclusive()) + 1);
+  }
+
   /** {@code max(0, base − (tmax + tmin) / 2)} in exact decimal arithmetic. */
   private static BigDecimal exactDailyHddDegC(DailyTemp day, BigDecimal baseC) {
+    // Tmax = Tmin (every simulated day, spec 007): (v + v) / 2 = v exactly, so skip the second
+    // conversion, the addition and the division.
     BigDecimal meanTempC =
-        BigDecimal.valueOf(day.tmaxC()).add(BigDecimal.valueOf(day.tminC())).divide(TWO);
+        day.tmaxC() == day.tminC()
+            ? BigDecimal.valueOf(day.tmaxC())
+            : BigDecimal.valueOf(day.tmaxC()).add(BigDecimal.valueOf(day.tminC())).divide(TWO);
     return baseC.subtract(meanTempC).max(BigDecimal.ZERO);
   }
 }

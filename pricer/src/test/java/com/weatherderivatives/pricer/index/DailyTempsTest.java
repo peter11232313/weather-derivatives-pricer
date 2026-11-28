@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 /** Contract tests for {@link DailyTemps} (spec 001). */
@@ -90,5 +91,28 @@ class DailyTempsTest {
   void dailyTemp_nullDate_throwsNullPointerException() {
     assertMessageContains(
         assertThrows(NullPointerException.class, () -> new DailyTemp(null, 10.0, 2.0)), "date");
+  }
+
+  // --- Spec 007 (scope, decision 5): find(LocalDate) -> Optional, so the OU fit skips gaps ---
+
+  @Test
+  void spec007_find_presentDate_returnsThatDay() {
+    DailyTemp leapDay = new DailyTemp(LocalDate.of(2024, 2, 29), 10.0, 2.0);
+    DailyTemps temps =
+        DailyTemps.of(List.of(new DailyTemp(LocalDate.of(2024, 2, 28), 9.0, 1.0), leapDay));
+    assertEquals(Optional.of(leapDay), temps.find(LocalDate.of(2024, 2, 29)));
+  }
+
+  @Test
+  void spec007_find_missingDate_returnsEmptyWithoutThrowing() {
+    DailyTemps temps = DailyTemps.of(List.of(new DailyTemp(LocalDate.of(2024, 1, 1), 10.0, 2.0)));
+    assertEquals(Optional.empty(), temps.find(LocalDate.of(2024, 1, 2)));
+    assertEquals(Optional.empty(), DailyTemps.of(List.of()).find(LocalDate.of(2024, 1, 1)));
+  }
+
+  @Test
+  void spec007_find_nullDate_throwsNullPointerExceptionNamingDate() {
+    DailyTemps temps = DailyTemps.of(List.of(new DailyTemp(LocalDate.of(2024, 1, 1), 10.0, 2.0)));
+    assertMessageContains(assertThrows(NullPointerException.class, () -> temps.find(null)), "date");
   }
 }
