@@ -33,9 +33,10 @@ method delegates, so simulated paths use the same index code):
   - Each simulated day becomes a `DailyTemp` with Tmax = Tmin = T, so `SettlementIndex` and
     `HddPayoff` give the index and payoff unchanged, including settlement rounding and the cap.
 - **Reproducible**: the caller passes the seed (AGENTS.md); same seed and inputs give a
-  bit-identical result. Generator: the JDK's `L64X128MixRandom` via
-  `RandomGeneratorFactory.of(..).create(seed)` and `nextGaussian()`. Both are specified
-  algorithms, so results do not change with the JVM vendor. No new dependency.
+  bit-identical result on the same JVM. Generator: the JDK's `L64X128MixRandom` via
+  `RandomGeneratorFactory.of(..).create(seed)` and `nextGaussian()`. The generator is a
+  specified algorithm; `nextGaussian`'s ziggurat is only an implementation note in the JDK, so
+  results across JVM vendors are not promised (decision 6). No new dependency.
 
 Out:
 - REST exposure (a later spec 006 amendment), CDD, harmonic or GARCH volatility, non-normal or
@@ -89,3 +90,5 @@ alongside the burn and normal prices for the same contract.
    4 standard errors computed from the true parameters.
 5. (Planner, 2026-11-29) `DailyTemps.find` and the `SettlementIndex` list overload are approved
    outside `model`; existing tests are unchanged.
+6. (Review round 1, 2026-11-29) Reproducibility is promised on the same JVM only, as the code's
+   Javadoc says; the draft's "does not change with the JVM vendor" overstated the JDK's contract.

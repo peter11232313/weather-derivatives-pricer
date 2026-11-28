@@ -76,7 +76,6 @@ _Last updated: 2026-11-29_
 - quant SHOULD (before the API shows the OU price): report simulated vs historical (detrended) index variance and flag a ratio outside about 0.8–1.2.
 - quant QUESTION: add the per-month mean of X as a fit diagnostic (bias left by K = 2).
 - met QUESTION: report the trend's standard error (b is poorly identified on short windows).
-- Spec wording: the spec says results "do not change with the JVM vendor"; `nextGaussian`'s algorithm is only an implementation note, so the code promises the same JVM only.
 - NIT: `OuModelFit.fit` has no upper bound on the window length (library only; the API amendment can cap it).
 
 **Data guards**
