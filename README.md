@@ -223,6 +223,12 @@ generator (JDK, no new dependency) draws in a documented order. Prices are undis
 risk loading, and do not include the uncertainty of the fitted parameters. 1,000,000 paths
 over a 90-day season take about 8 s unrounded and 60 s with 1-decimal settlement rounding.
 
+Two cautions. The library accepts any target season, so a target inside or before the fit
+window is an in-sample hindcast, not a forecast (the API amendment will add look-ahead
+guards). And the fitted trend is extrapolated as if it were exact: on London 1991–2001,
+b ≈ +0.04 °C/yr, which adds about 1 °C (roughly 30 °C·day on a January contract) by 2024,
+although the detrended-burn slopes on the same data are not significant.
+
 ## REST price endpoint (spec 006)
 A local HTTP server (Spring Boot) prices a contract with every method in one call. It binds to
 `127.0.0.1:8080` only.

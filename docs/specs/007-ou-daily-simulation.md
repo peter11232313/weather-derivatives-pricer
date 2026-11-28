@@ -66,16 +66,16 @@ Example (London, Jan call K = 400, tick £20): fit 1991–2023, price target sea
 alongside the burn and normal prices for the same contract.
 
 ## Acceptance criteria
-- [ ] Given a noise-free series T_t = S(t) built from known a, b, c_k, s_k (σ = 0 in the data), when fitted, then every coefficient is recovered to 1e-9.
-- [ ] Given a series simulated from known parameters (a = 10, b = 0.03 °C/yr, c_1 = −7, s_1 = −2, c_2 = 0.5, s_2 = 0.3, φ = 0.8, σ_m = 2.0 + 0.5·cos(2π(m−1)/12)) over 40 years with a fixed seed, when fitted, then each recovered parameter is within 4 standard errors of the truth, with each standard error computed in the test from the true parameters (φ: about ±0.02; σ_m: ±4·σ_m/√(2(n_m − 1)), n_m = residuals in month m). The seed is fixed before the first run; if the test fails, escalate rather than change the seed.
-- [ ] Given a window with a one-week gap, then φ uses only consecutive-day pairs (pair count = day count − number of runs) and the fit still succeeds; given fewer than 3 × 365 days or fewer than 20 residuals in a month, then `IllegalArgumentException` naming the shortfall.
-- [ ] Given σ_m = 0 for all months, when simulated, then every path is identical and the index equals the hand-computed Σ max(0, base − S(t)) over the accrual days (one day: S(t) = 12 °C, base 18 → 6.0 °C·day; tolerance 1e-12).
-- [ ] Given a swap, constant σ, all days far below base (no HDD floor active), N accrual days, then E[index] = Σ (base − S(t)) exactly, and Var[index] = σ²/(1 − φ²) · Σ_i Σ_j φ^|i−j|. Hand value for N = 2, φ = 0.5, σ = 2: Var = (4 / 0.75)·(2 + 2·0.5) = 16.0. The MC mean and variance with 200,000 paths are within 4 MC standard errors of these.
-- [ ] Given the same model, contract, paths and seed, then two runs give bit-identical results; given a different seed, then the expected payoff differs.
-- [ ] Given a capped call, then every path's payoff is ≤ the cap and the result's maximum equals the cap when the cap binds; daily-HDD rounding (`dailyHddDecimals`) is applied as in `SettlementIndex`.
-- [ ] Given a target season in a leap year whose accrual includes 29 Feb, then that day is simulated (accrual day count = 29 for February).
-- [ ] Given `paths` outside 1..1,000,000, a null argument, or a target season whose accrual period is outside `LocalDate` range, then `IllegalArgumentException` / `NullPointerException` naming the argument.
-- [ ] All tests green (known-answer tests for the fit and the variance formula); Javadoc on public types; README "Library" section with a short usage example; CHANGELOG, PROGRESS, DEVELOPMENT-LOG updated.
+- [x] Given a noise-free series T_t = S(t) built from known a, b, c_k, s_k (σ = 0 in the data), when fitted, then every coefficient is recovered to 1e-9.
+- [x] Given a series simulated from known parameters (a = 10, b = 0.03 °C/yr, c_1 = −7, s_1 = −2, c_2 = 0.5, s_2 = 0.3, φ = 0.8, σ_m = 2.0 + 0.5·cos(2π(m−1)/12)) over 40 years with a fixed seed, when fitted, then each recovered parameter is within 4 standard errors of the truth, with each standard error computed in the test from the true parameters (φ: about ±0.02; σ_m: ±4·σ_m/√(2(n_m − 1)), n_m = residuals in month m). The seed is fixed before the first run; if the test fails, escalate rather than change the seed.
+- [x] Given a window with a one-week gap, then φ uses only consecutive-day pairs (pair count = day count − number of runs) and the fit still succeeds; given fewer than 3 × 365 days or fewer than 20 residuals in a month, then `IllegalArgumentException` naming the shortfall.
+- [x] Given σ_m = 0 for all months, when simulated, then every path is identical and the index equals the hand-computed Σ max(0, base − S(t)) over the accrual days (one day: S(t) = 12 °C, base 18 → 6.0 °C·day; tolerance 1e-12).
+- [x] Given a swap, constant σ, all days far below base (no HDD floor active), N accrual days, then E[index] = Σ (base − S(t)) exactly, and Var[index] = σ²/(1 − φ²) · Σ_i Σ_j φ^|i−j|. Hand value for N = 2, φ = 0.5, σ = 2: Var = (4 / 0.75)·(2 + 2·0.5) = 16.0. The MC mean and variance with 200,000 paths are within 4 MC standard errors of these.
+- [x] Given the same model, contract, paths and seed, then two runs give bit-identical results; given a different seed, then the expected payoff differs.
+- [x] Given a capped call, then every path's payoff is ≤ the cap and the result's maximum equals the cap when the cap binds; daily-HDD rounding (`dailyHddDecimals`) is applied as in `SettlementIndex`.
+- [x] Given a target season in a leap year whose accrual includes 29 Feb, then that day is simulated (accrual day count = 29 for February).
+- [x] Given `paths` outside 1..1,000,000, a null argument, or a target season whose accrual period is outside `LocalDate` range, then `IllegalArgumentException` / `NullPointerException` naming the argument.
+- [x] All tests green (known-answer tests for the fit and the variance formula); Javadoc on public types; README "Library" section with a short usage example; CHANGELOG, PROGRESS, DEVELOPMENT-LOG updated.
 
 ## Decisions (approved 2026-11-28)
 1. K = 2 harmonics for the mean and one σ per calendar month: standard and transparent. A

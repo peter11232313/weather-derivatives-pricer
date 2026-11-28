@@ -78,6 +78,7 @@ public record OuModel(
    * @throws NullPointerException if {@code month} is null
    */
   public double sigmaC(Month month) {
+    Objects.requireNonNull(month, "month");
     return monthlySigmaC.get(month.ordinal());
   }
 

@@ -161,4 +161,10 @@ class OuModelTest {
     assertEquals(1.0, m.monthlySigmaC().get(0), 0.0);
     assertThrows(UnsupportedOperationException.class, () -> m.monthlySigmaC().set(0, 5.0));
   }
+
+  @Test
+  void review_sigmaCNullMonth_throwsNullPointerExceptionNamingMonth() {
+    OuModel m = model(0.8, sigmaByMonthNumber());
+    assertMessageContains(assertThrows(NullPointerException.class, () -> m.sigmaC(null)), "month");
+  }
 }

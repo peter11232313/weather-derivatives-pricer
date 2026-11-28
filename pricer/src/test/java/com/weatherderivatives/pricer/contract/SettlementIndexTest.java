@@ -343,4 +343,47 @@ class SettlementIndexTest {
                     januaryCall(JAN_2001, OptionalInt.empty()), (List<DailyTemp>) null)),
         "accrualDays");
   }
+
+  // --- Spec 007 review round 1: the refactor against the original path, and Tmax = Tmin ---
+
+  @Test
+  void spec007_listOverloadUnrounded_equalsHddIndexCumulativeBitwiseOnVaryingDays() {
+    // Not circular: HddIndex.cumulativeHddDegC is the pre-refactor unrounded path.
+    List<DailyTemp> days = varyingJanuary2001();
+    assertEquals(
+        HddIndex.cumulativeHddDegC(
+            DailyTemps.of(days), LocalDate.of(2001, 1, 1), LocalDate.of(2001, 1, 31), 18.0),
+        SettlementIndex.indexHddDegC(januaryCall(JAN_2001, OptionalInt.empty()), days));
+  }
+
+  @Test
+  void spec007_roundedTmaxEqualsTmin_equalsTwoTermDecimalMean() {
+    // Tmax = Tmin on varying, non-round values (the simulated-day shortcut); the expected index
+    // applies the general decimal formula (Tmax + Tmin) / 2 to the same values, so the shortcut is
+    // checked against the exact arithmetic it replaces.
+    List<DailyTemp> equal = new ArrayList<>();
+    for (int k = 0; k < 31; k++) {
+      double tempC = 3.17 + 0.613 * k - 0.0049 * k * k;
+      equal.add(new DailyTemp(LocalDate.of(2001, 1, 1).plusDays(k), tempC, tempC));
+    }
+    for (int decimals = 0; decimals <= HddContract.MAX_DAILY_HDD_DECIMALS; decimals++) {
+      java.math.BigDecimal base = java.math.BigDecimal.valueOf(18.0);
+      java.math.BigDecimal expected = java.math.BigDecimal.ZERO.setScale(decimals);
+      for (DailyTemp d : equal) {
+        java.math.BigDecimal mean =
+            java.math.BigDecimal.valueOf(d.tmaxC())
+                .add(java.math.BigDecimal.valueOf(d.tminC()))
+                .divide(java.math.BigDecimal.valueOf(2));
+        expected =
+            expected.add(
+                base.subtract(mean)
+                    .max(java.math.BigDecimal.ZERO)
+                    .setScale(decimals, java.math.RoundingMode.HALF_UP));
+      }
+      assertEquals(
+          expected.doubleValue(),
+          SettlementIndex.indexHddDegC(januaryCall(JAN_2001, OptionalInt.of(decimals)), equal),
+          "decimals=" + decimals);
+    }
+  }
 }

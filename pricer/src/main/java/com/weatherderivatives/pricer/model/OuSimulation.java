@@ -26,7 +26,9 @@ import java.util.random.RandomGeneratorFactory;
  *   <li>{@code X_i = φ·X_{i−1} + σ_m(i)·z_i} and {@code T_i = S(date_i) + X_i}, with the seasonal
  *       mean's trend extrapolated to the date;
  *   <li>each day becomes {@code DailyTemp(date, T, T)}, so {@link SettlementIndex} and {@link
- *       HddPayoff} give the index and payoff with the contract's rounding and cap unchanged.
+ *       HddPayoff} give the index and payoff with the contract's rounding and cap unchanged. This
+ *       is valid because the HDD index uses only the daily mean; an index on Tmax or Tmin alone
+ *       would need both simulated.
  * </ul>
  *
  * <p><b>Reproducible:</b> one {@code L64X128MixRandom} generator, created from the caller's seed,
