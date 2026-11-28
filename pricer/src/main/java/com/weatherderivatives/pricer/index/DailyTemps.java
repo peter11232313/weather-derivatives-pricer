@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * An immutable series of daily temperatures for one city, keyed by settlement day under the
@@ -52,6 +53,18 @@ public final class DailyTemps {
       throw new TemperatureDataException("missing temperature for " + date);
     }
     return day;
+  }
+
+  /**
+   * Returns the entry for a day if the series has one (spec 007: the OU fit skips missing days).
+   *
+   * @param date settlement day D under the station's Tmax/Tmin observation windows (ADR 0005)
+   * @return the day's temperatures, or empty if the series has no entry for {@code date}
+   * @throws NullPointerException if {@code date} is null
+   */
+  public Optional<DailyTemp> find(LocalDate date) {
+    Objects.requireNonNull(date, "date");
+    return Optional.ofNullable(byDate.get(date));
   }
 
   /**
