@@ -3,6 +3,13 @@
 ## Unreleased
 
 ### Added
+- pricer (spec 006 amendment D): `POST /price` accepts an optional `"ou": {"paths", "seed"}`
+  (seed required, paths 2..200,000, default 100,000; needs `targetSeasonYear`) and returns the
+  daily OU simulation price as a top-level `ou`: expected payoff, MC standard error, payoff
+  and index statistics, the fitted `model`, and `varianceRatio` / `varianceRatioWithinBand`
+  against the detrended normal. Fit window: the calendar years of the season window (at most
+  100), starting after a year-crossing hindcast season. A fit shortfall is a 422. Every
+  existing response gains `"ou": null`; other fields unchanged.
 - pricer (spec 007): daily temperature simulation (library). `OuModelFit.fit` fits a seasonal
   mean (intercept, trend, two harmonics; Householder QR least squares), a daily AR(1) /
   Ornstein–Uhlenbeck coefficient on consecutive-day pairs and one σ per calendar month, with

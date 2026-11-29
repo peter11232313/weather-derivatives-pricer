@@ -359,18 +359,18 @@ Out:
 - An OU result without `targetSeasonYear`; a user-chosen fit window.
 
 ### Acceptance criteria
-- [ ] Given a request without `ou`, then the response is unchanged apart from `"ou": null`.
-- [ ] Given seasons 2001–2010, target 2011 and `ou` {paths 2000, seed 7} on a test-written file, then `ou` equals `OuModelFit.fit` on 2001-01-01..2010-12-31 plus `OuSimulation.price(model, contract, 2011, 2000, 7)` on the same contract: every field bit-identical, `model` fields included.
-- [ ] Given a noise-free file (T = 12 °C every day, 2001–2010) and a January call K 100, tick £20, then `ou.meanIndexHddDegC` = 186.0, `ou.expectedPayoffGbp` = 1720.0, `sdIndexHddDegC` = 0 (tolerance 1e-9), `ar1Phi` = 0, and `varianceRatio` null with `varianceRatioWithinBand` false (historical sd 0).
-- [ ] Given a known simulated and historical sd, then `varianceRatio` = (sd_sim / sd_hist)² (tolerance 1e-12), and the band flag is true at exactly 0.8 and 1.2 and false just outside.
-- [ ] Given `ou` without `seed`, with `paths` 0, 1 or `MAX_API_PATHS` + 1, with an unknown field inside `ou`, or without `targetSeasonYear`, then 400 `invalid_request` naming the field; checked before the file is read (an unknown city still gives this 400).
-- [ ] Given `ou` with `paths` absent, then 100,000 paths are run and reported.
-- [ ] Given an in-window target with `ou`, then the amendment A look-ahead 400.
-- [ ] Given a file with fewer than 1095 days in the fit window, or a month with fewer than 20 residuals, then 422 `data_error` with the library's message.
-- [ ] Given a window longer than 100 years, then 400 naming `firstSeasonYear` and `lastSeasonYear`.
-- [ ] Given the same request twice, then identical `ou` results (same seed).
-- [ ] Existing prices, statuses and messages unchanged; existing API tests change only where an exact field-set assertion gains `ou` (owner OK needed).
-- [ ] All tests green; README ("How to read the numbers": OU price, MC standard error, variance ratio, in-sample caution), CHANGELOG, PROGRESS and the development log updated.
+- [x] Given a request without `ou`, then the response is unchanged apart from `"ou": null`.
+- [x] Given seasons 2001–2010, target 2011 and `ou` {paths 2000, seed 7} on a test-written file, then `ou` equals `OuModelFit.fit` on 2001-01-01..2010-12-31 plus `OuSimulation.price(model, contract, 2011, 2000, 7)` on the same contract: every field bit-identical, `model` fields included.
+- [x] Given a noise-free file (T = 12 °C every day, 2001–2010) and a January call K 100, tick £20, then `ou.meanIndexHddDegC` = 186.0, `ou.expectedPayoffGbp` = 1720.0, `sdIndexHddDegC` = 0 (tolerance 1e-9), `ar1Phi` = 0, and `varianceRatio` null with `varianceRatioWithinBand` false (historical sd 0).
+- [x] Given a known simulated and historical sd, then `varianceRatio` = (sd_sim / sd_hist)² (tolerance 1e-12), and the band flag is true at exactly 0.8 and 1.2 and false just outside.
+- [x] Given `ou` without `seed`, with `paths` 0, 1 or `MAX_API_PATHS` + 1, with an unknown field inside `ou`, or without `targetSeasonYear`, then 400 `invalid_request` naming the field; checked before the file is read (an unknown city still gives this 400).
+- [x] Given `ou` with `paths` absent, then 100,000 paths are run and reported.
+- [x] Given an in-window target with `ou`, then the amendment A look-ahead 400.
+- [x] Given a file with fewer than 1095 days in the fit window, or a month with fewer than 20 residuals, then 422 `data_error` with the library's message.
+- [x] Given a window longer than 100 years, then 400 naming `firstSeasonYear` and `lastSeasonYear`.
+- [x] Given the same request twice, then identical `ou` results (same seed).
+- [x] Existing prices, statuses and messages unchanged; existing API tests change only where an exact field-set assertion gains `ou` (owner OK needed).
+- [x] All tests green; README ("How to read the numbers": OU price, MC standard error, variance ratio, in-sample caution), CHANGELOG, PROGRESS and the development log updated.
 
 ### Decision
 Owner OK 2026-11-29, all recommendations:
