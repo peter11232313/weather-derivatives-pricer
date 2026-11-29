@@ -378,3 +378,19 @@ Owner OK 2026-11-29, all recommendations:
 2. Request shape: a nested `ou` object (`paths`, `seed`).
 3. Fit window: calendar years `firstSeasonYear-01-01 .. lastSeasonYear-12-31`.
 4. Variance band 0.8–1.2 (a rough flag, not a test).
+
+Planner findings (owner OK 2026-11-29):
+5. Check order: terms → season years → look-ahead → **OU request checks** → currency → load
+   → library minimums → fit → simulate. The Scope line above put the OU checks after the
+   currency check, which would give an unconfigured city a 404 before the OU 400 and break the
+   "unknown city still gives this 400" criterion; this order replaces it.
+6. A fit `IllegalArgumentException` (too few days or residuals) is rethrown as
+   `TemperatureDataException` with the library's message, so the existing handler maps it to
+   422 `data_error`; no new handler.
+7. The variance ratio is a diagnostic, not a price: it lives in a package-private
+   `api/OuVarianceRatio` (`ratio(simSd, histSd)` = (sim / hist)², null when hist is 0;
+   `withinBand(Double)`). The `model` library is unchanged.
+8. Approved edits to existing tests: `PriceEndpointPricingTest` and
+   `PriceEndpointDiagnosticsTest` add `"ou"` to the exact top-level field set;
+   `PriceServiceTest` adds a trailing `null` (the new `ou` component) to two `PriceRequest`
+   constructions. No assertion is weakened.
