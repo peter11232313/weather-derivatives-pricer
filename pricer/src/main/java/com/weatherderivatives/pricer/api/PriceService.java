@@ -88,7 +88,8 @@ public class PriceService {
           seasons(plain.burn()),
           burn(plain.burn()),
           normal(plain),
-          detrended);
+          detrended,
+          null);
     });
   }
 
