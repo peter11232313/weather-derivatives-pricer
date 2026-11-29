@@ -301,3 +301,80 @@ skewness. Planner findings (`PLAN: READY`, owner OK 2026-11-26):
   means 10.1 + 0.1k gave t = 7e14). With fewer than 3 seasons (standard error NaN) the trend is
   not significant (quant: two points are no evidence). No configured city → message says
   "(none)".
+
+## Amendment D — OU daily-simulation price (approved 2026-11-29)
+
+### Why
+Spec 007 added the daily seasonal Ornstein–Uhlenbeck model as a library. It uses every day of the
+history (not one number per season) and gives a full index distribution, but pricing with it
+still means writing Java. This amendment adds it to `POST /price`, next to burn and normal. The
+spec 007 quant review asked for one check before the OU price is shown beside the others: daily
+AR(1) models often understate the season index variance, so the response compares the simulated
+variance with the historical one.
+
+### Scope
+In:
+- **Request:** optional object `"ou": {"paths": 100000, "seed": 42}`; null or absent means no
+  OU result.
+  - `seed` is required (AGENTS.md: explicit seed); `paths` defaults to 100,000 (spec 007
+    decision 2) and must be in 1..`MAX_API_PATHS`.
+  - `ou` needs `targetSeasonYear` (the simulation prices a target season); without it → 400
+    naming `ou` and `targetSeasonYear`. The amendment A look-ahead rule therefore applies.
+  - Unknown fields inside `ou` are rejected, as at the top level.
+- **Fit window:** `firstSeasonYear-01-01 .. lastSeasonYear-12-31`, every day of those calendar
+  years that has data (gaps skipped, as in spec 007). With the look-ahead rule the target
+  season starts after the window ends (or is a hindcast before it, as amendment A allows), so
+  the fit never sees the priced season. For a season crossing the year end (Nov–Mar), the
+  window stops at 31 Dec of `lastSeasonYear`, so it leaves out that season's Jan–Mar days,
+  which burn uses. That is a few months less data and never a leak.
+- **Window cap:** a window longer than 100 calendar years → 400 naming the window (bounds the
+  fit's day loop, spec 007 review NIT).
+- **Response:** top-level `ou` (null when not requested):
+  - `targetSeasonYear`, `paths`, `seed`, `accrualDays`;
+  - `expectedPayoffGbp`, `stdErrorGbp`, `payoffStdDevGbp`, `minPayoffGbp`, `maxPayoffGbp`;
+  - `meanIndexHddDegC`, `sdIndexHddDegC`, `indexQ05HddDegC`, `indexQ50HddDegC`,
+    `indexQ95HddDegC`;
+  - `model`: `fitFirstDay`, `fitLastDay`, `dayCount`, `pairCount`, `ar1Phi`,
+    `meanReversionPerDay` (null if φ ≤ 0), `trendDegCPerYear`, `monthlySigmaC` (12 numbers,
+    January first), `residualLag1Autocorrelation` (null when empty);
+  - `varianceRatio` = `sdIndexHddDegC²` / `detrended.normal.sdIndexHddDegC²`: simulated over
+    historical (detrended, same target) index variance; null when the historical sd is 0;
+  - `varianceRatioWithinBand`: true iff 0.8 ≤ ratio ≤ 1.2; false when the ratio is null. With
+    10–30 seasons the historical variance is itself uncertain (about ±45% at 10 seasons), so
+    the README calls this a rough flag, not a test.
+- **Errors:**
+  - Too few days or residuals for the fit (spec 007's 1095 days, 20 per month) → 422
+    `data_error`, the library's message (it names the shortfall).
+  - `paths` out of range, a missing `seed`, or `ou` without a target → 400 `invalid_request`
+    naming the field.
+- Order of checks: the existing ones (terms → season years → look-ahead → currency → load →
+  library minimums), then the OU request checks before the data is loaded, then the fit after
+  the load.
+
+Out:
+- Library changes to the model (spec 007 amendment A: continuous season phase, per-month mean
+  diagnostic, trend standard error).
+- Conditional (in-period) start, parameter uncertainty, risk loading, discounting.
+- An OU result without `targetSeasonYear`; a user-chosen fit window.
+
+### Acceptance criteria
+- [ ] Given a request without `ou`, then the response is unchanged apart from `"ou": null`.
+- [ ] Given seasons 2001–2010, target 2011 and `ou` {paths 2000, seed 7} on a test-written file, then `ou` equals `OuModelFit.fit` on 2001-01-01..2010-12-31 plus `OuSimulation.price(model, contract, 2011, 2000, 7)` on the same contract: every field bit-identical, `model` fields included.
+- [ ] Given a noise-free file (T = 12 °C every day, 2001–2010) and a January call K 100, tick £20, then `ou.meanIndexHddDegC` = 186.0, `ou.expectedPayoffGbp` = 1720.0, `sdIndexHddDegC` = 0 (tolerance 1e-9), `ar1Phi` = 0, and `varianceRatio` null with `varianceRatioWithinBand` false (historical sd 0).
+- [ ] Given a known simulated and historical sd, then `varianceRatio` = (sd_sim / sd_hist)² (tolerance 1e-12), and the band flag is true at exactly 0.8 and 1.2 and false just outside.
+- [ ] Given `ou` without `seed`, with `paths` 0 or `MAX_API_PATHS` + 1, with an unknown field inside `ou`, or without `targetSeasonYear`, then 400 `invalid_request` naming the field; checked before the file is read (an unknown city still gives this 400).
+- [ ] Given `ou` with `paths` absent, then 100,000 paths are run and reported.
+- [ ] Given an in-window target with `ou`, then the amendment A look-ahead 400.
+- [ ] Given a file with fewer than 1095 days in the fit window, or a month with fewer than 20 residuals, then 422 `data_error` with the library's message.
+- [ ] Given a window longer than 100 years, then 400 naming `firstSeasonYear` and `lastSeasonYear`.
+- [ ] Given the same request twice, then identical `ou` results (same seed).
+- [ ] Existing prices, statuses and messages unchanged; existing API tests change only where an exact field-set assertion gains `ou` (owner OK needed).
+- [ ] All tests green; README ("How to read the numbers": OU price, MC standard error, variance ratio, in-sample caution), CHANGELOG, PROGRESS and the development log updated.
+
+### Decision
+Owner OK 2026-11-29, all recommendations:
+1. `MAX_API_PATHS` = 200,000 (about 12 s per request with 1-dp rounding over a 90-day season);
+   the library keeps its 1,000,000 cap.
+2. Request shape: a nested `ou` object (`paths`, `seed`).
+3. Fit window: calendar years `firstSeasonYear-01-01 .. lastSeasonYear-12-31`.
+4. Variance band 0.8–1.2 (a rough flag, not a test).
