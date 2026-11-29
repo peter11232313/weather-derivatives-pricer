@@ -683,4 +683,32 @@ class PriceEndpointOuTest {
     assertEquals("2002-01-01", m.get("fitFirstDay").asString());
     assertEquals("2011-12-31", m.get("fitLastDay").asString());
   }
+
+  // Review round 2 NITs: the other side of the trim boundary, and the new lower bound on paths
+
+  @Test
+  void review2_novMarHindcastFirstMinusTwo_calendarWindowUnchanged() throws Exception {
+    // target 2000 = Nov 2000 .. Mar 2001 ends before the window 2002-01-01: nothing is trimmed
+    Map<String, Object> req = januaryRequest("winter", 1800.0, 10.0, ou(500, 3L));
+    req.put("type", "PUT");
+    req.put("firstMonth", "2001-11");
+    req.put("lastMonth", "2002-03");
+    req.put("firstSeasonYear", 2002);
+    req.put("lastSeasonYear", 2011);
+    req.put("targetSeasonYear", 2000);
+
+    JsonNode m = assertOk(postPrice(mvc, req)).get("ou").get("model");
+
+    assertEquals("2002-01-01", m.get("fitFirstDay").asString());
+    assertEquals("2011-12-31", m.get("fitLastDay").asString());
+  }
+
+  @Test
+  void review2_twoPaths_accepted_finiteStandardError() throws Exception {
+    JsonNode ou =
+        assertOk(postPrice(mvc, januaryRequest("winter", 450.0, 20.0, ou(2, 9L)))).get("ou");
+
+    assertIntegral(2, ou, "paths");
+    assertTrue(Double.isFinite(num(ou, "stdErrorGbp")), () -> "stdErrorGbp: " + ou);
+  }
 }

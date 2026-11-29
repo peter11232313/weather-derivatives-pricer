@@ -131,6 +131,8 @@ public class PriceService {
     LocalDate calendarFirstDay = LocalDate.of(first, 1, 1);
     LocalDate fitLastDay = LocalDate.of(last, 12, 31);
     LocalDate targetAccrualEnd = contract.forSeason(target).accrualEndInclusive();
+    // After a trim the fit holds Apr-Dec of `first` once more than Jan-Mar; the harmonics are
+    // fitted jointly with the trend, so the effect on the trend is second-order.
     LocalDate fitFirstDay =
         target < first && !targetAccrualEnd.isBefore(calendarFirstDay)
             ? targetAccrualEnd.plusDays(1)
@@ -233,7 +235,8 @@ public class PriceService {
               + " and "
               + OuRequest.MAX_API_PATHS
               + ", got "
-              + paths);
+              + paths
+              + " (one path has no standard error)");
     }
     long years = (long) last - first + 1;
     if (years > MAX_OU_FIT_YEARS) {
