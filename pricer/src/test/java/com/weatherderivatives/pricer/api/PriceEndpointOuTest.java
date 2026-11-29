@@ -433,7 +433,7 @@ class PriceEndpointOuTest {
       noSeed.put("paths", 10);
       cases.add(Arguments.of(city, "seed missing", noSeed, 2011, List.of("ou.seed"), null));
       cases.add(Arguments.of(city, "seed null", ou(10, null), 2011, List.of("ou.seed"), null));
-      for (int paths : new int[] {0, -1, 200_001}) {
+      for (int paths : new int[] {0, -1, 1, 200_001}) {
         cases.add(
             Arguments.of(city, "paths " + paths, ou(paths, 42L), 2011, List.of("paths"), 200_000));
       }
@@ -627,5 +627,60 @@ class PriceEndpointOuTest {
 
     assertTrue(first.isObject(), () -> "ou should be an object: " + first);
     assertEquals(first, second);
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Review round 1 (quant): a hindcast season that crosses the year end must not feed the fit
+  // ---------------------------------------------------------------------------------------------
+
+  @Test
+  void review1_novMarHindcastFirstMinusOne_fitStartsDayAfterTargetAccrualEnd() throws Exception {
+    // seasons 2002..2011, target 2001 = Nov 2001 .. Mar 2002: its Jan-Mar 2002 days lie in the
+    // calendar window from 2002-01-01, so the fit must start on 2002-04-01
+    Map<String, Object> req = januaryRequest("winter", 1800.0, 10.0, ou(1000, 11L));
+    req.put("type", "PUT");
+    req.put("firstMonth", "2001-11");
+    req.put("lastMonth", "2002-03");
+    req.put("firstSeasonYear", 2002);
+    req.put("lastSeasonYear", 2011);
+    req.put("targetSeasonYear", 2001);
+    HddContract contract =
+        new HddContract(
+            ContractType.PUT,
+            YearMonth.of(2001, 11),
+            YearMonth.of(2002, 3),
+            HddIndex.DEFAULT_BASE_C,
+            1800.0,
+            10.0,
+            OptionalDouble.empty(),
+            OptionalInt.empty());
+
+    JsonNode r = assertOk(postPrice(mvc, req));
+
+    DailyTemps temps = DailyTemps.of(ApiTestSupport.winterDays());
+    OuModel model = OuModelFit.fit(temps, LocalDate.of(2002, 4, 1), LocalDate.of(2011, 12, 31));
+    OuSimulationResult sim = OuSimulation.price(model, contract, 2001, 1000, 11L);
+    JsonNode ou = r.get("ou");
+    JsonNode m = ou.get("model");
+    assertEquals("2002-04-01", m.get("fitFirstDay").asString());
+    assertEquals("2011-12-31", m.get("fitLastDay").asString());
+    assertIntegral(model.diagnostics().dayCount(), m, "dayCount");
+    assertEquals(model.ar1Phi(), num(m, "ar1Phi"), "ar1Phi");
+    assertEquals(sim.expectedPayoffGbp(), num(ou, "expectedPayoffGbp"), "expectedPayoffGbp");
+    assertEquals(sim.sdIndexHddDegC(), num(ou, "sdIndexHddDegC"), "sdIndexHddDegC");
+  }
+
+  @Test
+  void review1_januaryHindcastFirstMinusOne_calendarWindowUnchanged() throws Exception {
+    // target 2001 = Jan 2001 ends before the window 2002-01-01, so nothing is trimmed
+    Map<String, Object> req = januaryRequest("winter", 450.0, 20.0, ou(500, 3L));
+    req.put("firstSeasonYear", 2002);
+    req.put("lastSeasonYear", 2011);
+    req.put("targetSeasonYear", 2001);
+
+    JsonNode m = assertOk(postPrice(mvc, req)).get("ou").get("model");
+
+    assertEquals("2002-01-01", m.get("fitFirstDay").asString());
+    assertEquals("2011-12-31", m.get("fitLastDay").asString());
   }
 }

@@ -128,6 +128,7 @@ class PriceServiceTest {
     return Stream.of(
         Arguments.of("seed null", 2011, new OuRequest(10, null), "ou.seed"),
         Arguments.of("paths 0", 2011, new OuRequest(0, 42L), "paths"),
+        Arguments.of("paths 1", 2011, new OuRequest(1, 42L), "paths"),
         Arguments.of("paths 200,001", 2011, new OuRequest(200_001, 42L), "paths"),
         Arguments.of("no targetSeasonYear", null, new OuRequest(10, 42L), "targetSeasonYear"));
   }
@@ -147,7 +148,7 @@ class PriceServiceTest {
   }
 
   static Stream<Arguments> validPaths() {
-    return Stream.of(Arguments.of(1), Arguments.of(200_000), Arguments.of((Integer) null));
+    return Stream.of(Arguments.of(2), Arguments.of(200_000), Arguments.of((Integer) null));
   }
 
   @ParameterizedTest(name = "[{index}] paths {0}")
