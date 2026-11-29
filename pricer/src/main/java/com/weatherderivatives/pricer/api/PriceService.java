@@ -39,6 +39,9 @@ import org.springframework.stereotype.Service;
 @Service
 public class PriceService {
 
+  /** Longest fit window, in calendar years, accepted with {@code ou} (spec 006 amendment D). */
+  static final int MAX_OU_FIT_YEARS = 100;
+
   private final TemperatureSource source;
   private final Map<String, String> settlementCurrency;
 
@@ -111,8 +114,10 @@ public class PriceService {
 
   /**
    * Fits the daily OU model on the calendar years {@code first..last} and prices the target season
-   * (spec 006 amendment D). Too few days or residuals in the window is a data problem (422); the
-   * request itself was checked before the load.
+   * (spec 006 amendment D). A hindcast season that ends inside that window (a season crossing the
+   * year end, with target {@code first - 1}) would feed its own days into the fit, so the window
+   * then starts the day after its accrual ends (review round 1). Too few days or residuals in the
+   * window is a data problem (422); the request itself was checked before the load.
    */
   private static OuDto ou(
       HddContract contract,
@@ -122,8 +127,14 @@ public class PriceService {
       int target,
       OuRequest settings,
       double historicalSdIndexHddDegC) {
-    LocalDate fitFirstDay = LocalDate.of(first, 1, 1);
+    // first, last and target already passed the library runs above, so these dates exist
+    LocalDate calendarFirstDay = LocalDate.of(first, 1, 1);
     LocalDate fitLastDay = LocalDate.of(last, 12, 31);
+    LocalDate targetAccrualEnd = contract.forSeason(target).accrualEndInclusive();
+    LocalDate fitFirstDay =
+        target < first && !targetAccrualEnd.isBefore(calendarFirstDay)
+            ? targetAccrualEnd.plusDays(1)
+            : calendarFirstDay;
     OuModel model;
     try {
       model = OuModelFit.fit(temps, fitFirstDay, fitLastDay);
@@ -198,9 +209,6 @@ public class PriceService {
     }
   }
 
-  /** Longest fit window, in calendar years, accepted with {@code ou} (spec 006 amendment D). */
-  static final int MAX_OU_FIT_YEARS = 100;
-
   /**
    * Rejects invalid {@code ou} settings before the city is checked or any data are read (spec 006
    * amendment D): {@code ou} needs a target season, a seed, {@code paths} in range, and a fit
@@ -218,9 +226,14 @@ public class PriceService {
     }
     required(ou.seed(), "ou.seed");
     int paths = ouPaths(ou);
-    if (paths < 1 || paths > OuRequest.MAX_API_PATHS) {
+    if (paths < OuRequest.MIN_API_PATHS || paths > OuRequest.MAX_API_PATHS) {
       throw new InvalidRequestException(
-          "ou.paths must be between 1 and " + OuRequest.MAX_API_PATHS + ", got " + paths);
+          "ou.paths must be between "
+              + OuRequest.MIN_API_PATHS
+              + " and "
+              + OuRequest.MAX_API_PATHS
+              + ", got "
+              + paths);
     }
     long years = (long) last - first + 1;
     if (years > MAX_OU_FIT_YEARS) {
