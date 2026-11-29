@@ -5,14 +5,21 @@ import com.weatherderivatives.pricer.contract.HddContract;
 import com.weatherderivatives.pricer.data.CityFileNotFoundException;
 import com.weatherderivatives.pricer.index.DailyTemps;
 import com.weatherderivatives.pricer.index.HddIndex;
+import com.weatherderivatives.pricer.index.TemperatureDataException;
 import com.weatherderivatives.pricer.model.BurnResult;
 import com.weatherderivatives.pricer.model.DetrendedBurnAnalysis;
 import com.weatherderivatives.pricer.model.DetrendedBurnResult;
 import com.weatherderivatives.pricer.model.IndexDistributionAnalysis;
 import com.weatherderivatives.pricer.model.IndexDistributionResult;
+import com.weatherderivatives.pricer.model.OuFitDiagnostics;
+import com.weatherderivatives.pricer.model.OuModel;
+import com.weatherderivatives.pricer.model.OuModelFit;
+import com.weatherderivatives.pricer.model.OuSimulation;
+import com.weatherderivatives.pricer.model.OuSimulationResult;
 import com.weatherderivatives.pricer.model.SeasonOutcome;
 import com.weatherderivatives.pricer.model.SeasonTrend;
 import java.time.DateTimeException;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,7 +33,8 @@ import org.springframework.stereotype.Service;
 /**
  * Maps a {@link PriceRequest} to library calls and the results back to a {@link PriceResponse}. No
  * pricing logic lives here: every number comes from {@link IndexDistributionAnalysis} (which
- * carries the burn) and, with a target season, {@link DetrendedBurnAnalysis}.
+ * carries the burn), with a target season {@link DetrendedBurnAnalysis}, and with {@code ou} {@link
+ * OuModelFit} and {@link OuSimulation}.
  */
 @Service
 public class PriceService {
@@ -50,7 +58,8 @@ public class PriceService {
    * Prices a request with every method that applies (spec 006, decision 2).
    *
    * @param request the request
-   * @return burn and normal prices, plus detrended results when a target season is given
+   * @return burn and normal prices, plus detrended results when a target season is given and the OU
+   *     simulation price when {@code ou} is given
    * @throws InvalidRequestException if a required field is missing, or a contract term or the
    *     season range is invalid (the library's message names the field or the minimum), or {@code
    *     targetSeasonYear} lies inside {@code firstSeasonYear..lastSeasonYear} (look-ahead, spec 006
@@ -59,8 +68,8 @@ public class PriceService {
    * @throws CityNotFoundException if the city has no settlement currency configured (checked after
    *     the look-ahead guard, before any data are read), or its name is invalid or it has no data
    *     file
-   * @throws com.weatherderivatives.pricer.index.TemperatureDataException if the data are invalid or
-   *     a season has a missing day
+   * @throws TemperatureDataException if the data are invalid, a season has a missing day, or the OU
+   *     fit window has too few days or residuals (spec 006 amendment D)
    */
   public PriceResponse price(PriceRequest request) {
     if (request == null) {
@@ -74,25 +83,88 @@ public class PriceService {
     String currency = settlementCurrency(request.city());
     DailyTemps temps = load(request.city());
 
-    return clientErrors(() -> {
-      IndexDistributionResult plain = IndexDistributionAnalysis.run(contract, temps, first, last);
-      DetrendedDto detrended = null;
-      if (request.targetSeasonYear() != null) {
-        int target = request.targetSeasonYear();
-        IndexDistributionResult normal =
-            IndexDistributionAnalysis.runDetrended(contract, temps, first, last, target);
-        DetrendedBurnResult burn = DetrendedBurnAnalysis.run(contract, temps, first, last, target);
-        detrended = detrended(burn, normal);
+    IndexDistributionResult plain =
+        clientErrors(() -> IndexDistributionAnalysis.run(contract, temps, first, last));
+    DetrendedDto detrended = null;
+    OuDto ou = null;
+    if (request.targetSeasonYear() != null) {
+      int target = request.targetSeasonYear();
+      IndexDistributionResult normal =
+          clientErrors(
+              () -> IndexDistributionAnalysis.runDetrended(contract, temps, first, last, target));
+      DetrendedBurnResult burn =
+          clientErrors(() -> DetrendedBurnAnalysis.run(contract, temps, first, last, target));
+      detrended = detrended(burn, normal);
+      if (request.ou() != null) {
+        ou = ou(contract, temps, first, last, target, request.ou(), normal.sdIndexHddDegC());
       }
-      return new PriceResponse(
-          request.city(),
-          currency,
-          seasons(plain.burn()),
-          burn(plain.burn()),
-          normal(plain),
-          detrended,
-          null);
-    });
+    }
+    return new PriceResponse(
+        request.city(),
+        currency,
+        seasons(plain.burn()),
+        burn(plain.burn()),
+        normal(plain),
+        detrended,
+        ou);
+  }
+
+  /**
+   * Fits the daily OU model on the calendar years {@code first..last} and prices the target season
+   * (spec 006 amendment D). Too few days or residuals in the window is a data problem (422); the
+   * request itself was checked before the load.
+   */
+  private static OuDto ou(
+      HddContract contract,
+      DailyTemps temps,
+      int first,
+      int last,
+      int target,
+      OuRequest settings,
+      double historicalSdIndexHddDegC) {
+    LocalDate fitFirstDay = LocalDate.of(first, 1, 1);
+    LocalDate fitLastDay = LocalDate.of(last, 12, 31);
+    OuModel model;
+    try {
+      model = OuModelFit.fit(temps, fitFirstDay, fitLastDay);
+    } catch (IllegalArgumentException e) {
+      throw new TemperatureDataException(e.getMessage(), e);
+    }
+    int paths = ouPaths(settings);
+    long seed = settings.seed();
+    OuSimulationResult r =
+        clientErrors(() -> OuSimulation.price(model, contract, target, paths, seed));
+    Double ratio = OuVarianceRatio.ratio(r.sdIndexHddDegC(), historicalSdIndexHddDegC);
+    OuFitDiagnostics d = model.diagnostics();
+    OuModelDto modelDto =
+        new OuModelDto(
+            model.seasonal().firstDay(),
+            model.lastDay(),
+            d.dayCount(),
+            d.pairCount(),
+            model.ar1Phi(),
+            boxed(model.meanReversionPerDay()),
+            model.seasonal().trendDegCPerYear(),
+            List.copyOf(model.monthlySigmaC()),
+            boxed(d.residualLag1Autocorrelation()));
+    return new OuDto(
+        r.targetSeasonYear(),
+        r.paths(),
+        r.seed(),
+        r.accrualDays(),
+        r.expectedPayoffGbp(),
+        r.stdErrorGbp(),
+        r.payoffStdDevGbp(),
+        r.minPayoffGbp(),
+        r.maxPayoffGbp(),
+        r.meanIndexHddDegC(),
+        r.sdIndexHddDegC(),
+        r.indexQ05HddDegC(),
+        r.indexQ50HddDegC(),
+        r.indexQ95HddDegC(),
+        modelDto,
+        ratio,
+        OuVarianceRatio.withinBand(ratio));
   }
 
   /**
