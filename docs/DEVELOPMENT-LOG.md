@@ -255,6 +255,14 @@ Contents
 | 5l.6 | One path gave `stdErrorGbp` 0, which reads as exact. | Owner: minimum 2 paths; `paths` 1 moved to the rejected test cases with OK. |
 | 5l.7 | The historical sd divides trend residuals by n − 1, biasing the ratio up by (n − 1)/(n − 2). | Owner: keep the ratio against the sd the normal price uses (as specified) and document the bias in the README. |
 
+## 5m. London 1991–2024 published (2026-11-29)
+
+| # | Difficulty / question | Resolution and rationale |
+| --- | --- | --- |
+| 5m.1 | After the year downloads finished, `data/processed` and `data/pricer` still held the 21 Nov 1991–2001 file, and the 1990-12-31 edge day was missing (the 09–09 Tmin window of 1 Jan 1991 starts on 31 Dec). | Reran `build` for 1991–2024: it skipped the files already present, fetched only the edge day (about 30 s in the queue), reprocessed and published. 12,419 rows as expected. |
+| 5m.2 | Is the README's one-day Java contract check enough? | Compared every day instead: Java `ParquetTemperatureLoader` and the Python read agree bit for bit on all 12,419 rows. |
+| 5m.3 | ERA5 Tmax peaks at 35.25 °C, below Heathrow's 40.2 °C (19 Jul 2022). | Expected grid smoothing of extremes; HDD depends on cold days, so the effect is small. The ERA5-vs-station bias check (PROGRESS Next) will quantify it. |
+
 ## 6. Workflow lessons
 
 - **Tests first, always.** A red commit precedes every implementation; tests are never weakened. Reviews only ever added tests.
