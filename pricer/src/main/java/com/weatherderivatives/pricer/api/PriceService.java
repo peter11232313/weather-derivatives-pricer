@@ -54,7 +54,8 @@ public class PriceService {
    * @throws InvalidRequestException if a required field is missing, or a contract term or the
    *     season range is invalid (the library's message names the field or the minimum), or {@code
    *     targetSeasonYear} lies inside {@code firstSeasonYear..lastSeasonYear} (look-ahead, spec 006
-   *     amendment A; checked before the data are loaded)
+   *     amendment A; checked before the data are loaded), or the {@code ou} settings are invalid
+   *     (spec 006 amendment D; checked right after the look-ahead guard)
    * @throws CityNotFoundException if the city has no settlement currency configured (checked after
    *     the look-ahead guard, before any data are read), or its name is invalid or it has no data
    *     file
@@ -69,6 +70,7 @@ public class PriceService {
     int first = required(request.firstSeasonYear(), "firstSeasonYear");
     int last = required(request.lastSeasonYear(), "lastSeasonYear");
     rejectLookAhead(request.targetSeasonYear(), first, last);
+    rejectInvalidOu(request, first, last);
     String currency = settlementCurrency(request.city());
     DailyTemps temps = load(request.city());
 
@@ -122,6 +124,49 @@ public class PriceService {
               + first
               + " is allowed but is a hindcast fitted on later seasons");
     }
+  }
+
+  /** Longest fit window, in calendar years, accepted with {@code ou} (spec 006 amendment D). */
+  static final int MAX_OU_FIT_YEARS = 100;
+
+  /**
+   * Rejects invalid {@code ou} settings before the city is checked or any data are read (spec 006
+   * amendment D): {@code ou} needs a target season, a seed, {@code paths} in range, and a fit
+   * window of at most {@value #MAX_OU_FIT_YEARS} calendar years. With {@code first > last} the
+   * window is empty and the library reports the range after the load.
+   */
+  private static void rejectInvalidOu(PriceRequest request, int first, int last) {
+    OuRequest ou = request.ou();
+    if (ou == null) {
+      return;
+    }
+    if (request.targetSeasonYear() == null) {
+      throw new InvalidRequestException(
+          "ou requires targetSeasonYear: the OU simulation prices a target season");
+    }
+    required(ou.seed(), "ou.seed");
+    int paths = ouPaths(ou);
+    if (paths < 1 || paths > OuRequest.MAX_API_PATHS) {
+      throw new InvalidRequestException(
+          "ou.paths must be between 1 and " + OuRequest.MAX_API_PATHS + ", got " + paths);
+    }
+    long years = (long) last - first + 1;
+    if (years > MAX_OU_FIT_YEARS) {
+      throw new InvalidRequestException(
+          "ou fit window firstSeasonYear..lastSeasonYear ("
+              + first
+              + ".."
+              + last
+              + ") spans "
+              + years
+              + " calendar years; at most "
+              + MAX_OU_FIT_YEARS
+              + " allowed");
+    }
+  }
+
+  private static int ouPaths(OuRequest ou) {
+    return ou.paths() == null ? OuRequest.DEFAULT_PATHS : ou.paths();
   }
 
   /**
