@@ -263,6 +263,15 @@ Contents
 | 5m.2 | Is the README's one-day Java contract check enough? | Compared every day instead: Java `ParquetTemperatureLoader` and the Python read agree bit for bit on all 12,419 rows. |
 | 5m.3 | ERA5 Tmax peaks at 35.25 °C, below Heathrow's 40.2 °C (19 Jul 2022). | Expected grid smoothing of extremes; HDD depends on cold days, so the effect is small. The ERA5-vs-station bias check (PROGRESS Next) will quantify it. |
 
+## 5n. First real London prices (2026-11-29)
+
+| # | Difficulty / question | Resolution and rationale |
+| --- | --- | --- |
+| 5n.1 | Seasons 1991–2023, target 2024, Jan call K400: OU £346.61 vs burn £460.55, normal £464.90, detrended £463.76 / £468.59. Why so far below? | The OU seasonal mean has one all-year trend, +0.030 °C/yr, while January's own season trend is −0.0007 °C/yr (t −0.03). Extrapolated to 2024 it lowers the Jan index mean by about 12 °C·day (401.1 vs 413.1); a normal at the OU mean and sd reproduces £346, so the gap is the trend, not the simulation. Open: per-month or per-season trend (PROGRESS Open questions). |
+| 5n.2 | Nov–Mar call K1800: OU £396.11 vs detrended normal £665.44; variance ratio 0.65. | Two effects: a lower mean (1,752 vs 1,765.3) and about two-thirds of the historical season variance, as the amendment D quant review predicted for a daily AR(1) (no year-to-year persistence). The flag worked as intended. Open: a slow component or yearly random effect. |
+| 5n.3 | Is there an out-of-sample check? | January 2024 is in the data but outside the 1991–2023 fit: realised index 414.7 (payoff £294), against burn mean 413.1 and OU median 401.1. Both well within their spread; one season cannot decide between models. |
+| 5n.4 | Does the OU fit look physically sane on the full record? | φ 0.778 (κ 0.25/day, anomalies fade in about 4 days), σ_m 1.46–1.85 °C with the winter maximum, residual lag-1 0.08: close to the met reviewer's 1991–2001 fit (φ 0.77, σ 1.4–2.0). |
+
 ## 6. Workflow lessons
 
 - **Tests first, always.** A red commit precedes every implementation; tests are never weakened. Reviews only ever added tests.
