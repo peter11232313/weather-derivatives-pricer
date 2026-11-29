@@ -11,6 +11,7 @@ import java.util.List;
  * @param burn burn summary
  * @param normal normal-model expected payoff
  * @param detrended detrended results, or null without a target season
+ * @param ou daily OU simulation price, or null when not requested (spec 006 amendment D)
  */
 public record PriceResponse(
     String city,
@@ -18,4 +19,5 @@ public record PriceResponse(
     List<SeasonDto> seasons,
     BurnDto burn,
     NormalDto normal,
-    DetrendedDto detrended) {}
+    DetrendedDto detrended,
+    OuDto ou) {}

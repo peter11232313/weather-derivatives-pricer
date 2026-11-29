@@ -110,7 +110,7 @@ class PriceEndpointPricingTest {
     JsonNode r = assertOk(postPrice(mvc, workedExampleRequest("london")));
 
     assertEquals(
-        Set.of("city", "currency", "seasons", "burn", "normal", "detrended"), fieldNames(r));
+        Set.of("city", "currency", "seasons", "burn", "normal", "detrended", "ou"), fieldNames(r));
     assertEquals("london", r.get("city").asString());
 
     // indices 360, 400, 400, 400, 440 in year order; call K=400 tick 20 -> payoffs 0,0,0,0,800

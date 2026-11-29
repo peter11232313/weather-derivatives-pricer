@@ -243,6 +243,18 @@ Contents
 | 5k.7 | A test expected 3652 days for 1991–2000. | 2000 is a leap year (divisible by 400): 3653 days. Test corrected with owner OK; the code was right. |
 | 5k.8 | 1M paths × 90 days with 1-dp rounding took 226 s (planner estimate 30–60 s). | The BigDecimal `divide` and second `valueOf` dominated. With Tmax = Tmin, (v + v)/2 = v exactly, so skip them: 60 s, bit-identical result. Unrounded: 8 s. A double fast path with a tie fallback is possible later. |
 
+## 5l. Spec 006 amendment D — OU price in `POST /price`
+
+| # | Difficulty / question | Resolution and rationale |
+| --- | --- | --- |
+| 5l.1 | The draft's check order put the OU checks after the currency check, and also said "before the data is loaded": an unconfigured city would get a 404 before the OU 400, against AC5. | Planner finding, owner OK: terms → season years → look-ahead → OU checks → currency → load → library minimums → fit → simulate. Holds for an unconfigured city and for a configured city without a file. |
+| 5l.2 | How should a fit shortfall (fewer than 1,095 days, a month with fewer than 20 residuals) reach the client? | It is a data problem, not a bad request: the fit's `IllegalArgumentException` is rethrown as `TemperatureDataException` with the library's message, so the existing handler gives 422. The fit runs outside `clientErrors`; the simulation stays inside it. |
+| 5l.3 | Where does the variance ratio live? | A diagnostic, not a price, so a package-private `api/OuVarianceRatio`; the `model` library is unchanged. Computed as (sim/hist)² so tiny sds do not underflow. |
+| 5l.4 | Existing tests: exact top-level field sets and two `PriceRequest` constructions broke with the new `ou` component. | Owner OK: the sets gain `"ou"`, the constructions a trailing `null`; nothing weakened. |
+| 5l.5 | Quant BLOCKER: a season is labelled by its first accrual year, so a Nov–Mar hindcast at target `first − 1` ends inside the calendar fit window and fed its own Jan–Mar days into the fit. | Owner chose to trim rather than reject: the fit starts the day after the target's accrual end, reported in `fitFirstDay`. Season length ≤ 12 months, so `first − 1` is the only overlapping target; the quant re-review confirmed every other case. |
+| 5l.6 | One path gave `stdErrorGbp` 0, which reads as exact. | Owner: minimum 2 paths; `paths` 1 moved to the rejected test cases with OK. |
+| 5l.7 | The historical sd divides trend residuals by n − 1, biasing the ratio up by (n − 1)/(n − 2). | Owner: keep the ratio against the sd the normal price uses (as specified) and document the bias in the README. |
+
 ## 6. Workflow lessons
 
 - **Tests first, always.** A red commit precedes every implementation; tests are never weakened. Reviews only ever added tests.
@@ -274,6 +286,7 @@ Contents
 | Normal index-distribution pricing; in-house Cody erfc; min 5 / 10 seasons | spec 005 |
 | REST endpoint: Spring Boot via Gradle platform; all methods in one call; localhost only | spec 006 |
 | Daily seasonal OU: K = 2 harmonics, monthly σ, stationary start, QR fit, seeded `L64X128MixRandom` | spec 007 |
+| OU price in the API: nested `ou`, paths 2..200,000, calendar-year fit window (≤ 100 y, trimmed after a year-crossing hindcast), fit shortfall 422, variance ratio 0.8–1.2 flag | spec 006 amendment D |
 
 ## 8. Still open
 

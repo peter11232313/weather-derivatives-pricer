@@ -18,6 +18,7 @@ import java.time.YearMonth;
  * @param firstSeasonYear first season (inclusive)
  * @param lastSeasonYear last season (inclusive)
  * @param targetSeasonYear detrending target; null means no detrended results
+ * @param ou OU simulation settings (spec 006 amendment D); null means no OU result
  */
 public record PriceRequest(
     String city,
@@ -31,4 +32,5 @@ public record PriceRequest(
     Double baseC,
     Integer firstSeasonYear,
     Integer lastSeasonYear,
-    Integer targetSeasonYear) {}
+    Integer targetSeasonYear,
+    OuRequest ou) {}

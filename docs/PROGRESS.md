@@ -56,27 +56,31 @@ _Last updated: 2026-11-29_
   - `pricer.settlement-currency.<city>` (default `london=GBP`, only GBP accepted); unconfigured city → 404 before any file is read; response `currency`.
   - `detrended.slopeTStat` / `slopeSignificant` (|t| ≥ 2, rule of thumb); `normal.seasonCount` / `indexSkewness` (G1), plain and detrended. Prices unchanged.
   - 459 Java tests green (45 new); spotless + javadoc clean; 10/10 criteria ticked. Review round 1: code BLOCKED on float equality for skewness (fixed test-first), quant PASS with SHOULDs (fixed). Round 2: both `VERDICT: PASS`.
-- **Spec 007 — daily temperature simulation (seasonal OU, library)**: on branch `feat/007-ou-daily-simulation` (PR pending; built in worktree `../wdp-007`).
+- **Spec 007 — daily temperature simulation (seasonal OU, library)**: merged via PR #28 (06e90e3).
   - `SeasonalMean`, `OuModel`, `OuFitDiagnostics`, `OuModelFit` (QR least squares, φ on consecutive-day pairs, monthly σ, exact-fit rule), `OuSimulation` / `OuSimulationResult` (seeded `L64X128MixRandom`, stationary start, type-7 quantiles); `DailyTemps.find`, `SettlementIndex` list overload.
   - 538 Java tests green (79 new); spotless + javadoc clean; 10/10 criteria ticked. Review round 1: `code-reviewer`, `quant-reviewer`, `met-reviewer` all `VERDICT: PASS`; SHOULD/NITs taken: direct `HddIndex` bitwise test, Tmax = Tmin rounding test, `sigmaC` null name, README hindcast/trend caveat. Quant reproduced a Jan call (£597.01 closed form vs £594.95 ± 1.99). Owner OKs: AC2 at 4 computed standard errors; the two additions outside `model`; `(DailyTemps) null` cast in one existing test; a test's day count corrected (2000 is a leap year).
   - Timing, 1M paths × 90 days: 8 s unrounded; 1-dp rounding 226 s → 60 s after skipping the decimal mean when Tmax = Tmin.
 - **London 1991-01-02..2001-12-30 published (2026-11-21)** with the 09–09 windows from the years downloaded so far: 4,016 rows, 9 midpoint days. 10 seasons, tick £20, 1 dp: Jan call K400 burn £436 (se £178), normal £456; Nov–Mar call K1800 burn £1,458 (se £509), normal £1,482. Detrended slopes not significant (Jan −0.077 ± 0.134 °C/yr); a 2026 target extrapolates noise.
+- **Spec 006 amendment D — OU price in `POST /price`**: on branch `feat/006d-ou-price`, [PR #29](https://github.com/peter11232313/weather-derivatives-pricer/pull/29) open (worktree `../wdp-007`).
+  - Optional `ou` {paths 2..200,000, default 100,000; seed required; needs `targetSeasonYear`}; OU checks right after the look-ahead guard (before currency and load); fit on the calendar years of the window (≤ 100), trimmed after a year-crossing hindcast season; fit shortfall → 422; `varianceRatio` vs `detrended.normal` with a 0.8–1.2 flag.
+  - 608 Java tests green (70 new incl. parameterized cases); spotless + javadoc clean; 12/12 criteria ticked. Review round 1: code PASS, quant BLOCKED (hindcast leak at target first − 1 for Nov–Mar seasons) → fixed test-first; minimum 2 paths; ratio n − 1 bias documented. Round 2: both `VERDICT: PASS`; NITs taken.
+  - Owner OKs: four existing-test edits (field sets gain `ou`, trailing `null`); `paths` 1 moved to the rejected cases.
 
 ## Next
 1. **Finish the 1991–2024 download** (multi-year requests, running in the user's terminal; one command at a time; keep the PC awake). `python -m dataprep build --city london --start 1991-01-01 --end 2024-12-31` again fetches the two edge days (1990-12-31, 2025-01-01) and reprocesses with the 09–09 windows → expect 12,419 rows; republish (the old file lacks window metadata).
 2. Real burn on 1991–2023 London seasons once the data is published.
 3. Real detrended burn on London once 1991–2023 is published (needs ≥ 10 seasons).
 4. ERA5-vs-Met Office station bias check (needs observed Heathrow data).
-5. Spec 006 amendment for the OU price in `POST /price` (look-ahead guards, default 100,000 paths, seed in the request).
-6. Later: CDD index, collars/strips; kernel-density amendment to spec 005; harmonic σ or conditional start for the OU model.
+5. Later: CDD index, collars/strips; kernel-density amendment to spec 005; harmonic σ or conditional start for the OU model.
 
 ## Open questions
 **Spec 007 review findings (non-blocking; owner to decide)**
 - met SHOULD: τ = day of year / 365.25 (approved spec) shifts the season by about a day in leap years and steps at year end; about ±1 °C·day in shoulder months. Alternative: continuous phase τ = days since firstDay / 365.25.
-- quant SHOULD (before the API shows the OU price): report simulated vs historical (detrended) index variance and flag a ratio outside about 0.8–1.2.
+- ~~quant SHOULD (before the API shows the OU price): simulated vs historical index variance~~ → spec 006 amendment D (`varianceRatio`, 0.8–1.2 flag).
 - quant QUESTION: add the per-month mean of X as a fit diagnostic (bias left by K = 2).
 - met QUESTION: report the trend's standard error (b is poorly identified on short windows).
-- NIT: `OuModelFit.fit` has no upper bound on the window length (library only; the API amendment can cap it).
+- ~~NIT: `OuModelFit.fit` has no upper bound on the window length~~ → the API caps it at 100 years (amendment D); the library is unchanged.
+- Amendment D later: a 200,000-path request runs synchronously (about 12 s); add a timeout or async pricing if the API is ever exposed beyond localhost. No test pins the 422 when the hindcast trim leaves too few days (same mapping as any fit shortfall).
 
 **Data guards**
 - A winter-only file in °F (or tenths of °C on cold days) passes the −90..60 °C check and gives a near-zero HDD. Our pipeline always writes °C; a whole-file plausibility check or a units field in the metadata (checked by Java) would close it (quant review of spec 001 amendment A).

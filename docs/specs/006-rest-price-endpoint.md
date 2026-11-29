@@ -301,3 +301,109 @@ skewness. Planner findings (`PLAN: READY`, owner OK 2026-11-26):
   means 10.1 + 0.1k gave t = 7e14). With fewer than 3 seasons (standard error NaN) the trend is
   not significant (quant: two points are no evidence). No configured city → message says
   "(none)".
+
+## Amendment D — OU daily-simulation price (approved 2026-11-29)
+
+### Why
+Spec 007 added the daily seasonal Ornstein–Uhlenbeck model as a library. It uses every day of the
+history (not one number per season) and gives a full index distribution, but pricing with it
+still means writing Java. This amendment adds it to `POST /price`, next to burn and normal. The
+spec 007 quant review asked for one check before the OU price is shown beside the others: daily
+AR(1) models often understate the season index variance, so the response compares the simulated
+variance with the historical one.
+
+### Scope
+In:
+- **Request:** optional object `"ou": {"paths": 100000, "seed": 42}`; null or absent means no
+  OU result.
+  - `seed` is required (AGENTS.md: explicit seed); `paths` defaults to 100,000 (spec 007
+    decision 2) and must be in 2..`MAX_API_PATHS` (one path has no standard error; decision 10).
+  - `ou` needs `targetSeasonYear` (the simulation prices a target season); without it → 400
+    naming `ou` and `targetSeasonYear`. The amendment A look-ahead rule therefore applies.
+  - Unknown fields inside `ou` are rejected, as at the top level.
+- **Fit window:** `firstSeasonYear-01-01 .. lastSeasonYear-12-31`, every day of those calendar
+  years that has data (gaps skipped, as in spec 007). With the look-ahead rule the target
+  season starts after the window ends (or is a hindcast before it, as amendment A allows). A
+  hindcast season crossing the year end with target `firstSeasonYear − 1` ends inside the
+  calendar window, so the window then starts the day after its accrual end (decision 9); the
+  fit never sees the priced season. For a season crossing the year end (Nov–Mar), the
+  window stops at 31 Dec of `lastSeasonYear`, so it leaves out that season's Jan–Mar days,
+  which burn uses. That is a few months less data and never a leak.
+- **Window cap:** a window longer than 100 calendar years → 400 naming the window (bounds the
+  fit's day loop, spec 007 review NIT).
+- **Response:** top-level `ou` (null when not requested):
+  - `targetSeasonYear`, `paths`, `seed`, `accrualDays`;
+  - `expectedPayoffGbp`, `stdErrorGbp`, `payoffStdDevGbp`, `minPayoffGbp`, `maxPayoffGbp`;
+  - `meanIndexHddDegC`, `sdIndexHddDegC`, `indexQ05HddDegC`, `indexQ50HddDegC`,
+    `indexQ95HddDegC`;
+  - `model`: `fitFirstDay`, `fitLastDay`, `dayCount`, `pairCount`, `ar1Phi`,
+    `meanReversionPerDay` (null if φ ≤ 0), `trendDegCPerYear`, `monthlySigmaC` (12 numbers,
+    January first), `residualLag1Autocorrelation` (null when empty);
+  - `varianceRatio` = `sdIndexHddDegC²` / `detrended.normal.sdIndexHddDegC²`: simulated over
+    historical (detrended, same target) index variance; null when the historical sd is 0;
+  - `varianceRatioWithinBand`: true iff 0.8 ≤ ratio ≤ 1.2; false when the ratio is null. With
+    10–30 seasons the historical variance is itself uncertain (about ±45% at 10 seasons), so
+    the README calls this a rough flag, not a test.
+- **Errors:**
+  - Too few days or residuals for the fit (spec 007's 1095 days, 20 per month) → 422
+    `data_error`, the library's message (it names the shortfall).
+  - `paths` out of range, a missing `seed`, or `ou` without a target → 400 `invalid_request`
+    naming the field.
+- Order of checks: see decision 5 (OU request checks right after the look-ahead check, before
+  the currency check and the load; the fit after the library minimums).
+
+Out:
+- Library changes to the model (spec 007 amendment A: continuous season phase, per-month mean
+  diagnostic, trend standard error).
+- Conditional (in-period) start, parameter uncertainty, risk loading, discounting.
+- An OU result without `targetSeasonYear`; a user-chosen fit window.
+
+### Acceptance criteria
+- [x] Given a request without `ou`, then the response is unchanged apart from `"ou": null`.
+- [x] Given seasons 2001–2010, target 2011 and `ou` {paths 2000, seed 7} on a test-written file, then `ou` equals `OuModelFit.fit` on 2001-01-01..2010-12-31 plus `OuSimulation.price(model, contract, 2011, 2000, 7)` on the same contract: every field bit-identical, `model` fields included.
+- [x] Given a noise-free file (T = 12 °C every day, 2001–2010) and a January call K 100, tick £20, then `ou.meanIndexHddDegC` = 186.0, `ou.expectedPayoffGbp` = 1720.0, `sdIndexHddDegC` = 0 (tolerance 1e-9), `ar1Phi` = 0, and `varianceRatio` null with `varianceRatioWithinBand` false (historical sd 0).
+- [x] Given a known simulated and historical sd, then `varianceRatio` = (sd_sim / sd_hist)² (tolerance 1e-12), and the band flag is true at exactly 0.8 and 1.2 and false just outside.
+- [x] Given `ou` without `seed`, with `paths` 0, 1 or `MAX_API_PATHS` + 1, with an unknown field inside `ou`, or without `targetSeasonYear`, then 400 `invalid_request` naming the field; checked before the file is read (an unknown city still gives this 400).
+- [x] Given `ou` with `paths` absent, then 100,000 paths are run and reported.
+- [x] Given an in-window target with `ou`, then the amendment A look-ahead 400.
+- [x] Given a file with fewer than 1095 days in the fit window, or a month with fewer than 20 residuals, then 422 `data_error` with the library's message.
+- [x] Given a window longer than 100 years, then 400 naming `firstSeasonYear` and `lastSeasonYear`.
+- [x] Given the same request twice, then identical `ou` results (same seed).
+- [x] Existing prices, statuses and messages unchanged; existing API tests change only where an exact field-set assertion gains `ou` (owner OK needed).
+- [x] All tests green; README ("How to read the numbers": OU price, MC standard error, variance ratio, in-sample caution), CHANGELOG, PROGRESS and the development log updated.
+
+### Decision
+Owner OK 2026-11-29, all recommendations:
+1. `MAX_API_PATHS` = 200,000 (about 12 s per request with 1-dp rounding over a 90-day season);
+   the library keeps its 1,000,000 cap.
+2. Request shape: a nested `ou` object (`paths`, `seed`).
+3. Fit window: calendar years `firstSeasonYear-01-01 .. lastSeasonYear-12-31`.
+4. Variance band 0.8–1.2 (a rough flag, not a test).
+
+Planner findings (owner OK 2026-11-29):
+5. Check order: terms → season years → look-ahead → **OU request checks** → currency → load
+   → library minimums → fit → simulate. The Scope line above put the OU checks after the
+   currency check, which would give an unconfigured city a 404 before the OU 400 and break the
+   "unknown city still gives this 400" criterion; this order replaces it.
+6. A fit `IllegalArgumentException` (too few days or residuals) is rethrown as
+   `TemperatureDataException` with the library's message, so the existing handler maps it to
+   422 `data_error`; no new handler.
+7. The variance ratio is a diagnostic, not a price: it lives in a package-private
+   `api/OuVarianceRatio` (`ratio(simSd, histSd)` = (sim / hist)², null when hist is 0;
+   `withinBand(Double)`). The `model` library is unchanged.
+8. Approved edits to existing tests: `PriceEndpointPricingTest` and
+   `PriceEndpointDiagnosticsTest` add `"ou"` to the exact top-level field set;
+   `PriceServiceTest` adds a trailing `null` (the new `ou` component) to two `PriceRequest`
+   constructions. No assertion is weakened.
+
+Review round 1 (owner OK 2026-11-29):
+9. (Quant BLOCKER) Hindcast leak: for a season crossing the year end with target
+   `firstSeasonYear − 1` (e.g. Nov 2000 – Mar 2001 against a window from 2001-01-01), the
+   calendar window held the priced season's own Jan–Mar days. The fit now starts the day after
+   the target season's accrual end whenever a hindcast season ends inside the window; the
+   start is reported in `ou.model.fitFirstDay`.
+10. (Quant SHOULD) `ou.paths` minimum is 2: one path reports a standard error of 0, which reads
+   as an exact price. Owner OK to move `paths` 1 from the valid to the rejected test cases.
+11. (Quant SHOULD) The ratio keeps `detrended.normal.sdIndexHddDegC` (the sd the normal price
+   uses). That sd divides trend residuals by n − 1, so the ratio is biased up by about
+   (n − 1)/(n − 2) (12.5% at 10 seasons, 3.6% at 30); the README says so.

@@ -137,7 +137,7 @@ class PriceEndpointDiagnosticsTest {
     JsonNode r = assertOk(postPrice(mvc, workedExampleRequest("london")));
 
     assertEquals(
-        Set.of("city", "currency", "seasons", "burn", "normal", "detrended"), fieldNames(r));
+        Set.of("city", "currency", "seasons", "burn", "normal", "detrended", "ou"), fieldNames(r));
     JsonNode currency = r.get("currency");
     assertTrue(currency.isString(), () -> "currency is not a string: " + currency);
     assertEquals("GBP", currency.asString());

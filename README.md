@@ -224,8 +224,8 @@ risk loading, and do not include the uncertainty of the fitted parameters. 1,000
 over a 90-day season take about 8 s unrounded and 60 s with 1-decimal settlement rounding.
 
 Two cautions. The library accepts any target season, so a target inside or before the fit
-window is an in-sample hindcast, not a forecast (the API amendment will add look-ahead
-guards). And the fitted trend is extrapolated as if it were exact: on London 1991–2001,
+window is an in-sample hindcast, not a forecast (`POST /price` applies the amendment A
+look-ahead guard). And the fitted trend is extrapolated as if it were exact: on London 1991–2001,
 b ≈ +0.04 °C/yr, which adds about 1 °C (roughly 30 °C·day on a January contract) by 2024,
 although the detrended-burn slopes on the same data are not significant.
 
@@ -244,19 +244,32 @@ curl -s http://127.0.0.1:8080/health    # {"status":"ok"}
 curl -s -X POST http://127.0.0.1:8080/price -H 'Content-Type: application/json' -d '{
   "city": "london", "type": "CALL", "firstMonth": "2001-01", "lastMonth": "2001-01",
   "strikeHddDegC": 400, "tickGbpPerDegC": 20, "capGbp": null, "dailyHddDecimals": 1,
-  "firstSeasonYear": 1992, "lastSeasonYear": 2001, "targetSeasonYear": 2002 }'
+  "firstSeasonYear": 1992, "lastSeasonYear": 2001, "targetSeasonYear": 2002,
+  "ou": {"paths": 100000, "seed": 42} }'
 ```
 
 - **Request:** `city`, `type` (`CALL` / `PUT` / `SWAP`), `firstMonth` / `lastMonth` (`YYYY-MM`,
   a template; seasons re-anchor the years), `strikeHddDegC`, `tickGbpPerDegC`, `firstSeasonYear` /
   `lastSeasonYear` are required. Optional: `capGbp`, `dailyHddDecimals`, `baseC` (default 18) and
-  `targetSeasonYear`. Unknown fields and wrong types (e.g. `"400"`, `1.5` decimals, `"type": 1`)
+  `targetSeasonYear`, and `ou` (below). Unknown fields and wrong types (e.g. `"400"`, `1.5` decimals, `"type": 1`)
   are rejected.
 - **Response:** `currency`, each season's index and payoff, `burn` (expected payoff, standard
   error, payoff sd, min, max, mean index) and `normal` (expected payoff, μ, σ, `seasonCount`,
   `indexSkewness`). With `targetSeasonYear`, `detrended` adds the slope, its standard error,
   `slopeTStat` and `slopeSignificant`, the shifted seasons (with each season's mean temperature
   and shift) and the detrended burn and normal; otherwise `"detrended": null`.
+- **OU price** (spec 006 amendment D): `"ou": {"paths": …, "seed": …}` adds the daily OU
+  simulation (spec 007) as a top-level `ou`; without it `"ou": null`. `seed` is required,
+  `paths` defaults to 100,000 and must be 2..200,000 (one path has no standard error), and
+  `ou` needs `targetSeasonYear`. Invalid `ou` settings are a 400 before the city is checked
+  or any file is read. The model is fitted on the calendar years
+  `firstSeasonYear-01-01..lastSeasonYear-12-31` (at most 100 years), every day with data;
+  fewer than 1,095 days, or fewer than 20 AR(1) residuals in any month, is a 422
+  `data_error`. `ou` reports the expected payoff, its Monte Carlo standard error, payoff sd /
+  min / max, the index mean, sd and 5/50/95% quantiles, the fitted `model` (fit window, day
+  and pair counts, φ, mean reversion, trend, monthly σ, residual lag-1 autocorrelation), and
+  `varianceRatio` / `varianceRatioWithinBand`. Scaled from spec 007's timing, 200,000 paths
+  over a 90-day season with 1-dp rounding take about 12 s per request.
 - **Cities** are priced only if they have a settlement currency in
   `pricer.settlement-currency.<city>` (spec 006 amendment C; default `london=GBP`). Any other city
   is a 404, even with a data file, and its file is not read. Only `GBP` is accepted for now (the
@@ -294,6 +307,31 @@ How to read the numbers:
   out-of-the-money puts); G1 < 0 the reverse. Its own
   standard error is about √(6/n) (0.77 at 10 seasons, 0.45 at 30), so only |G1| above about 1 says
   much. `null` when all values are equal or there are fewer than 3 seasons.
+- `ou.expectedPayoffGbp` is also undiscounted with no risk loading, and it does not condition
+  on days already observed (each path starts from the stationary distribution). Daily
+  anomalies are an AR(1) around a seasonal mean whose linear temperature trend, fitted on the
+  fit window, is extrapolated to the target season as if it were exact.
+- `ou.stdErrorGbp` = payoff sd / √paths is **Monte Carlo noise only**, not model or parameter
+  uncertainty; about ±2 standard errors is a 95% band. The same seed gives the same result on
+  the same JVM; another seed moves the price by about one standard error.
+- `ou.varianceRatio` = (`ou.sdIndexHddDegC` / `detrended.normal.sdIndexHddDegC`)², simulated over
+  detrended historical index variance (`null` when the historical sd is 0). Daily AR(1) models
+  often miss year-to-year persistence and understate the season variance, so a ratio below 0.8
+  suggests the OU option prices are too low. `varianceRatioWithinBand` (0.8 ≤ ratio ≤ 1.2) is a
+  **rough flag, not a test**: the historical variance from 10 seasons is itself about ±45%
+  uncertain, and because it divides trend residuals by n − 1 (two fitted parameters) the ratio
+  is biased up by about (n − 1)/(n − 2): 12.5% at 10 seasons, 3.6% at 30.
+- In-sample caution: the OU fit and the historical comparator use the same years. Only a target
+  after `lastSeasonYear` is a walk-forward use; a hindcast runs the fitted temperature trend
+  backwards from the window start (as the detrended prices do with the season trend).
+- The three methods see slightly different data. For a season crossing the year end (e.g.
+  Nov–Mar) the OU fit stops at 31 Dec of `lastSeasonYear`, so it leaves out that season's
+  Jan–Mar days, which burn uses. For a hindcast of such a season with target
+  `firstSeasonYear − 1`, the fit starts the day after the target's accrual ends (shown in
+  `ou.model.fitFirstDay`), so the priced season never feeds its own fit; the shorter window can
+  give a 422 where the same request without `ou` succeeds. The OU trend (daily temperature,
+  calendar years) and the detrended trend (season index) are different fits, so `ou` and
+  `detrended` index means can differ.
 
 ## Docs
 - Specs: `docs/specs/` · Decisions: `docs/decisions/` · Agent rules: `AGENTS.md`
