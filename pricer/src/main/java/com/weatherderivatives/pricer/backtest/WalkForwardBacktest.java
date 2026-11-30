@@ -68,7 +68,9 @@ public final class WalkForwardBacktest {
    *     are fewer than {@value #MIN_TRAINING_SEASONS} training seasons, or a season is outside
    *     {@link LocalDate}'s range (names the argument and values)
    * @throws TemperatureDataException if a training or target season has a missing day (names the
-   *     season and the date), or the OU fit fails (names the target and the fit window)
+   *     season and the date), or the OU fit fails for any reason, including a fitted model outside
+   *     its valid range (names the target and the fit window; the fit's {@link
+   *     IllegalArgumentException} is the cause), as {@code POST /price} reports it
    */
   public static BacktestResult run(
       HddContract contract,

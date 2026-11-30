@@ -262,8 +262,14 @@ How to read a backtest:
   the standard errors also ignore that dependence.
 - A realised payoff is one draw: a large payoff RMSE is expected for an option, and the bias
   is the number to watch.
-- With 24 targets, 90% coverage has a sampling spread of about ±0.06; 0.75 or less is a real
-  warning sign, 0.83 is not.
+- 90% is the right yardstick only for OU, whose spread is fitted on about 10⁴ days. A
+  method estimated from n seasons covers less even when it is correctly specified: a type-7
+  5–95% range of n past values covers on average 0.9·(n − 1)/(n + 1) (0.74 at n = 10, 0.85 at
+  n = 33; about 0.81 over a 2001–2024 walk from 1991), the plug-in normal μ ± 1.645σ̂ about
+  0.87 and the detrended normal about 0.84.
+- With 24 targets, a coverage has a standard deviation of about 0.06 (√(0.9·0.1/24)). For a
+  calibrated 90% method, 18/24 (0.75) or fewer happens with probability about 0.03, and 20/24
+  (0.83) or fewer about 0.21; the overlapping windows make both more likely.
 - The burn CRPS treats the 10–33 training seasons as the whole forecast distribution, which
   penalises its short tails; that is part of what is being tested.
 - The OU findings in PROGRESS came from looking at London 1991–2023, so a backtest on the same

@@ -9,6 +9,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -143,6 +144,52 @@ class BacktestValuesTest {
     assertEquals(Optional.empty(), t.forecast(Method.OU));
     assertEquals(Optional.of(f), t.forecast(Method.BURN));
     assertThrows(UnsupportedOperationException.class, () -> t.forecasts().put(Method.OU, f));
+  }
+
+  @Test
+  void targetOutcome_nullForecastValue_nullPointerNamingMethod() {
+    Map<Method, Forecast> input = new EnumMap<>(Method.class);
+    input.put(Method.BURN, null);
+    NullPointerException e =
+        assertThrows(NullPointerException.class, () -> new TargetOutcome(2003, 470.0, 0.0, input));
+    assertMessageContains(e, "BURN");
+  }
+
+  private static MethodSummary summary(int targetCount, int insideCount) {
+    return new MethodSummary(
+        targetCount,
+        0.0,
+        OptionalDouble.empty(),
+        0.0,
+        0.0,
+        OptionalDouble.empty(),
+        insideCount,
+        0.0,
+        0.0,
+        OptionalDouble.empty());
+  }
+
+  static Stream<Arguments> badCounts() {
+    return Stream.of(
+        Arguments.of(0, 0, "targetCount", "0"),
+        Arguments.of(2, -1, "insideCount", "-1"),
+        Arguments.of(2, 3, "insideCount", "3"));
+  }
+
+  @ParameterizedTest(name = "[{index}] targets {0}, inside {1}")
+  @MethodSource("badCounts")
+  void methodSummaryBadCounts_illegalArgumentNamingFieldAndValue(
+      int targetCount, int insideCount, String field, String value) {
+    IllegalArgumentException e =
+        assertThrows(IllegalArgumentException.class, () -> summary(targetCount, insideCount));
+    assertMessageContains(e, field);
+    assertMessageContains(e, value);
+  }
+
+  @Test
+  void methodSummaryCountsAtBounds_accepted() {
+    assertEquals(1.0, summary(2, 2).coverage90(), 0.0);
+    assertEquals(0.0, summary(1, 0).coverage90(), 0.0);
   }
 
   @Test

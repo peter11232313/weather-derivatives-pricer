@@ -1,5 +1,6 @@
 package com.weatherderivatives.pricer.backtest;
 
+import java.util.Objects;
 import java.util.OptionalDouble;
 
 /**
@@ -30,6 +31,26 @@ public record MethodSummary(
     double meanCrpsHddDegC,
     double pairedCrpsDiffHddDegC,
     OptionalDouble pairedCrpsDiffStdErrorHddDegC) {
+
+  /**
+   * Validates the counts and copies nothing (all components are values).
+   *
+   * @throws NullPointerException if a standard error is null (names it)
+   * @throws IllegalArgumentException if {@code targetCount < 1} or {@code insideCount} is outside
+   *     0..targetCount (names it and the value)
+   */
+  public MethodSummary {
+    Objects.requireNonNull(payoffBiasStdErrorGbp, "payoffBiasStdErrorGbp");
+    Objects.requireNonNull(indexBiasStdErrorHddDegC, "indexBiasStdErrorHddDegC");
+    Objects.requireNonNull(pairedCrpsDiffStdErrorHddDegC, "pairedCrpsDiffStdErrorHddDegC");
+    if (targetCount < 1) {
+      throw new IllegalArgumentException("targetCount must be >= 1 but was " + targetCount);
+    }
+    if (insideCount < 0 || insideCount > targetCount) {
+      throw new IllegalArgumentException(
+          "insideCount must be in 0.." + targetCount + " but was " + insideCount);
+    }
+  }
 
   /**
    * Returns the fraction of targets inside the 5–95% interval; about 0.90 for a calibrated method.

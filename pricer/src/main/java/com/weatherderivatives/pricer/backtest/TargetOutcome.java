@@ -23,12 +23,15 @@ public record TargetOutcome(
   /**
    * Copies the forecasts.
    *
-   * @throws NullPointerException if {@code forecasts} is null
+   * @throws NullPointerException if {@code forecasts}, a key or a value is null (names it)
    */
   public TargetOutcome {
     Objects.requireNonNull(forecasts, "forecasts");
     Map<Method, Forecast> copy = new EnumMap<>(Method.class);
-    copy.putAll(forecasts);
+    for (Map.Entry<Method, Forecast> e : forecasts.entrySet()) {
+      Method m = Objects.requireNonNull(e.getKey(), "forecasts key");
+      copy.put(m, Objects.requireNonNull(e.getValue(), "forecasts value for " + m));
+    }
     forecasts = Collections.unmodifiableMap(copy);
   }
 

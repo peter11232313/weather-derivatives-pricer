@@ -68,6 +68,7 @@ class PriceServiceBacktestTest {
       PriceResponse r = service.price(request(c, y));
       String at = " for target " + y;
 
+      // The burn DTOs carry no sd; the backtest's burn sd is the normal fit's (same seasons).
       Forecast burn = t.forecast(Method.BURN).orElseThrow();
       assertEquals(r.burn().expectedPayoffGbp(), burn.expectedPayoffGbp(), "BURN payoff" + at);
       assertEquals(r.burn().meanIndexHddDegC(), burn.meanIndexHddDegC(), "BURN mean" + at);

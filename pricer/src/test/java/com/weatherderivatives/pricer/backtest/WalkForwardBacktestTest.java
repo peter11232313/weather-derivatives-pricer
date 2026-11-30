@@ -293,6 +293,23 @@ class WalkForwardBacktestTest {
   }
 
   @Test
+  void ac8_seasonOutsideDateRange_illegalArgumentNamingArgument() {
+    IllegalArgumentException e =
+        assertThrows(
+            IllegalArgumentException.class,
+            () ->
+                WalkForwardBacktest.run(
+                    BacktestFixtures.januaryCall(),
+                    TEMPS,
+                    -1_000_000_000,
+                    -999_999_990,
+                    -999_999_990,
+                    null));
+    assertMessageContains(e, "firstSeasonYear");
+    assertMessageContains(e, "-1000000000");
+  }
+
+  @Test
   void ac8_nullTemps_nullPointerNamingTemps() {
     NullPointerException e =
         assertThrows(
