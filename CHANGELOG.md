@@ -3,6 +3,15 @@
 ## Unreleased
 
 ### Added
+- pricer (spec 008): walk-forward backtest (library, package `backtest`).
+  `WalkForwardBacktest.run` fits BURN, NORMAL, DETRENDED_BURN, DETRENDED_NORMAL and (optional)
+  OU on the seasons before each target, with the same inputs as `POST /price`, and scores each
+  forecast against the realised season: CRPS (closed-form normal; sorted O(n log n) ensemble
+  form), inside-90% flag, payoff and index errors. `MethodSummary` gives bias ± SE, RMSE,
+  coverage, mean CRPS and the paired CRPS difference against DETRENDED_NORMAL. New
+  `OuSimulation.simulate` / `OuSimulationPaths` (sorted path indices; `price` delegates, results
+  bit-identical); `NormalDistribution` and `OuSimulation.quantileType7` are now public. Gradle
+  task `runLondonBacktest` prints the London tables. No new dependency.
 - pricer (spec 006 amendment D): `POST /price` accepts an optional `"ou": {"paths", "seed"}`
   (seed required, paths 2..200,000, default 100,000; needs `targetSeasonYear`) and returns the
   daily OU simulation price as a top-level `ou`: expected payoff, MC standard error, payoff
