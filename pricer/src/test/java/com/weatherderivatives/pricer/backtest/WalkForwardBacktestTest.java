@@ -204,7 +204,20 @@ class WalkForwardBacktestTest {
         target(WalkForwardBacktest.run(c, original, FIRST, 2001, 2003, OU), 2003);
     TargetOutcome after = target(WalkForwardBacktest.run(c, hot, FIRST, 2001, 2003, OU), 2003);
 
-    assertEquals(before.forecasts(), after.forecasts(), "forecasts must not see the target days");
+    // The predictions must not see the target days; the scores (CRPS, inside90) compare them with
+    // the realised index, so they are expected to change.
+    assertEquals(before.forecasts().keySet(), after.forecasts().keySet());
+    for (Method m : before.forecasts().keySet()) {
+      Forecast b = before.forecast(m).orElseThrow();
+      Forecast a = after.forecast(m).orElseThrow();
+      String at = m + " prediction must not see the target days: ";
+      assertEquals(b.expectedPayoffGbp(), a.expectedPayoffGbp(), at + "payoff");
+      assertEquals(b.meanIndexHddDegC(), a.meanIndexHddDegC(), at + "mean");
+      assertEquals(b.sdIndexHddDegC(), a.sdIndexHddDegC(), at + "sd");
+      assertEquals(b.indexQ05HddDegC(), a.indexQ05HddDegC(), at + "q05");
+      assertEquals(b.indexQ95HddDegC(), a.indexQ95HddDegC(), at + "q95");
+      assertNotEquals(b.crpsHddDegC(), a.crpsHddDegC(), m + " CRPS must score the realised index");
+    }
     // 50 °C is above the 18 °C base: the realised index drops to 0.
     assertEquals(0.0, after.realisedIndexHddDegC(), 0.0);
     assertNotEquals(before.realisedIndexHddDegC(), after.realisedIndexHddDegC());
