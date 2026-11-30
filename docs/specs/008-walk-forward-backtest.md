@@ -87,45 +87,45 @@ Example: London, Jan call K 400, tick £20, 1 dp, `firstSeasonYear` 1991, target
 targets 2001..2023, because season 2024 would need March 2025.
 
 ## Acceptance criteria
-- [ ] Given targets 2001..2003 and `firstSeasonYear` 1991, then target 2003 is fitted on
+- [x] Given targets 2001..2003 and `firstSeasonYear` 1991, then target 2003 is fitted on
   seasons 1991..2002 only. Its four season-based forecasts equal the direct calls to
   `BurnAnalysis`, `IndexDistributionAnalysis` and `DetrendedBurnAnalysis` on 1991..2002 with
   target 2003. Its OU forecast equals the `OuModelFit` on 1991-01-01..2002-12-31 plus
   `OuSimulation` with seed `seed + 2003`, bit for bit.
-- [ ] **No look-ahead.** Given data in which every day on or after the first accrual day of
+- [x] **No look-ahead.** Given data in which every day on or after the first accrual day of
   target y is replaced by an extreme value (for example, 50 °C), then target y's forecasts are
   unchanged (bit-identical) and only its realised index changes. Check this for a Jan contract
   and a Nov–Mar contract.
-- [ ] **Normal CRPS, known answer.** Given μ = 400, σ = 40 and realised x = 400, then
+- [x] **Normal CRPS, known answer.** Given μ = 400, σ = 40 and realised x = 400, then
   CRPS = 40·(2φ(0) − 1/√π) = 40 × 0.2336950 = 9.34780 (tolerance 1e-5). Given σ = 0, then
   CRPS = |x − μ|.
-- [ ] **Ensemble CRPS, known answer.** Given ensemble {1, 3} and x = 2, then
+- [x] **Ensemble CRPS, known answer.** Given ensemble {1, 3} and x = 2, then
   CRPS = 1 − ½·1 = 0.5. Given x = 5, then CRPS = 3 − 0.5 = 2.5. Given a single member {4} and
   x = 1, then CRPS = 3. The sorted O(n log n) form equals the direct O(n²) double sum to 1e-9
   on 1,000 random values.
-- [ ] **Summary, known answer.** Given predicted payoffs [100, 200] and realised [80, 160],
+- [x] **Summary, known answer.** Given predicted payoffs [100, 200] and realised [80, 160],
   then payoff bias = 30, its standard error = sd([20, 40])/√2 = 14.1421/1.4142 = 10.0, and
   RMSE = √((400 + 1600)/2) = 31.6228. Given intervals [0, 10] and realised 5 and 12, then
   coverage = 0.5 (1 of 2). Given per-target CRPS differences [1, 3], then the paired mean is 2.0
   and its standard error is 1.0.
-- [ ] **Sanity check on simulated data.** Given 60 years of temperatures simulated from a known
+- [x] **Sanity check on simulated data.** Given 60 years of temperatures simulated from a known
   OU model with no trend (fixed seed) and the OU method using the true model's fit, then OU's
   90% coverage over 40 targets is within 0.90 ± 3·√(0.9·0.1/40) (about 0.76 to 1.0), and its
   index bias is within 3 standard errors of 0. The seed is fixed before the first run; if this
   fails, escalate rather than change the seed.
-- [ ] **Reproducible.** Same inputs and seed give bit-identical results. Running targets
+- [x] **Reproducible.** Same inputs and seed give bit-identical results. Running targets
   2001..2005 and running 2005 alone give the same forecasts for 2005.
-- [ ] **Bad inputs.** Given fewer than 10 training seasons for the first target,
+- [x] **Bad inputs.** Given fewer than 10 training seasons for the first target,
   `firstTargetSeasonYear > lastTargetSeasonYear`, or OU paths outside 2..1,000,000, then
   `IllegalArgumentException` naming the argument. A null contract or null temps raises
   `NullPointerException` naming it. A missing day raises `TemperatureDataException` naming the
   season and the date.
-- [ ] `ou = null`: OU is absent from every forecast and from the summary, and the four
+- [x] `ou = null`: OU is absent from every forecast and from the summary, and the four
   season-based methods are unchanged.
 - [ ] **First real backtest recorded in PROGRESS and DEVELOPMENT-LOG** (London, Jan K 400 and
   Nov–Mar K 1800, 1991 start): the summary table per method, and the paired CRPS difference
   against `DETRENDED_NORMAL` with its standard error.
-- [ ] All tests green, lint clean. Javadoc on public types. README "Library" section with a
+- [x] All tests green, lint clean. Javadoc on public types. README "Library" section with a
   usage example and a "How to read a backtest" note (n ≈ 24, overlapping training windows,
   differences below about 2 standard errors are not conclusive). CHANGELOG updated.
 
