@@ -9,9 +9,10 @@ package com.weatherderivatives.pricer.model;
  * units in the last place in all three of its intervals ({@code |u| ≤ 0.46875}, {@code ≤ 4}, {@code
  * > 4}), including the far left tail, where {@code Φ} is computed directly rather than as {@code 1
  * − Φ(−x)}. Written in-house rather than taken from a library to avoid a dependency for one
- * function (spec 005, decision 4).
+ * function (spec 005, decision 4). Public so the backtest (spec 008) scores normal forecasts with
+ * the same function the pricing uses.
  */
-final class NormalDistribution {
+public final class NormalDistribution {
 
   /** {@code 1 / √(2π)}. */
   private static final double INV_SQRT_2PI = 0.3989422804014327;
@@ -82,7 +83,7 @@ final class NormalDistribution {
    * @param x any value
    * @return {@code Φ(x)} in [0, 1]; 0 at −∞, 1 at +∞, NaN for NaN
    */
-  static double cdf(double x) {
+  public static double cdf(double x) {
     return 0.5 * erfc(-x * INV_SQRT_2);
   }
 
@@ -92,7 +93,7 @@ final class NormalDistribution {
    * @param x any value
    * @return {@code φ(x) = exp(−x²/2) / √(2π)}; 0 at ±∞, NaN for NaN
    */
-  static double pdf(double x) {
+  public static double pdf(double x) {
     return INV_SQRT_2PI * Math.exp(-0.5 * x * x);
   }
 
