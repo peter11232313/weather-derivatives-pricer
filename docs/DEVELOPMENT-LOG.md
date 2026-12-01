@@ -272,6 +272,19 @@ Contents
 | 5n.3 | Is there an out-of-sample check? | January 2024 is in the data but outside the 1991–2023 fit: realised index 414.7 (payoff £294), against burn mean 413.1 and OU median 401.1. Both well within their spread; one season cannot decide between models. |
 | 5n.4 | Does the OU fit look physically sane on the full record? | φ 0.778 (κ 0.25/day, anomalies fade in about 4 days), σ_m 1.46–1.85 °C with the winter maximum, residual lag-1 0.08: close to the met reviewer's 1991–2001 fit (φ 0.77, σ 1.4–2.0). |
 
+## 5o. Spec 008 — walk-forward backtest (2026-11-30 to 2026-12-01)
+
+| # | Difficulty / question | Resolution and rationale |
+| --- | --- | --- |
+| 5o.1 | Weather contracts have no arbitrage price; what is a "correct" price to test against? | None exists (incomplete market). Judge methods on many out-of-sample seasons instead: bias, 90% coverage and CRPS, with a paired CRPS difference against DETRENDED_NORMAL, which answers "is OU worse?" directly. |
+| 5o.2 | The spec allowed one public addition to `model`, but the backtest also needed the normal CDF/PDF and `quantileType7`. | Owner chose to make both public (visibility only) rather than copy Cody's erfc into `backtest`: one code path. |
+| 5o.3 | The OU fit window logic lives in `api/PriceService`, but `backtest` must not depend on `api`. | Duplicated the two-line window (`first-01-01..(y−1)-12-31`; the hindcast trim cannot apply since target ≥ first + 10) and pinned parity with `api/PriceServiceBacktestTest`. |
+| 5o.4 | How to run on real data without an endpoint or committing data? | `LondonBacktestRunner` in the test source set plus a `JavaExec` task `runLondonBacktest` (working dir = repo root, like `bootRun`); `./gradlew test` never reads `data/`. |
+| 5o.5 | The look-ahead test compared whole `Forecast` records, but a `Forecast` also holds its scores, which must change with the realised index. | Owner approved a test fix: compare payoff, mean, sd, q05, q95 bit for bit and assert the CRPS changes. Stricter, not weaker. |
+| 5o.6 | Quant review: is 90% the right coverage yardstick? | Not for small-sample methods: a type-7 5–95% range of n past values covers 0.9(n−1)/(n+1) on average (about 0.81 over this walk), plug-in normal about 0.87. README states these, and that a 24-target coverage has sd ≈ 0.06. |
+| 5o.7 | London result: does the backtest confirm the OU Jan weakness from 5n.1? | No. Over 24 Januaries OU has the best mean CRPS (paired −2.35 ± 1.41, inconclusive). On Nov–Mar all methods are within 3%; OU's coverage 0.74 (misses mostly cold winters) is the one sign of the variance shortfall. Caution: the OU questions were raised on the same years. |
+| 5o.8 | The test-result script still pointed at the removed `../wdp-007` worktree and reported the old 608 count. | Noticed because the count did not move after adding tests; fixed the path. Lesson: check that a test count changes when tests are added. |
+
 ## 6. Workflow lessons
 
 - **Tests first, always.** A red commit precedes every implementation; tests are never weakened. Reviews only ever added tests.

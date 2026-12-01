@@ -67,20 +67,27 @@ _Last updated: 2026-11-29_
   - Jan call K400: burn £460.55 (se £100.85); normal £464.90 (μ 413.1, σ 39.8, G1 0.38); detrended slope −0.0007 ± 0.024 °C/yr (t −0.03), burn £463.76 / normal £468.59; **OU £346.61** (± £1.58; index mean 401.1, 5–95% 331.6–470.4), variance ratio 1.12 (in band). Realised Jan 2024 (out of sample): index 414.7, payoff £294.
   - Nov–Mar call K1800: burn £1,272.55 (se £314.81); normal £1,293.79 (μ 1,826.0, σ 126.9, G1 0.44); detrended slope +0.0236 ± 0.0151 °C/yr (t 1.56), burn £721.09 / normal £665.44; **OU £396.11** (± £2.60; index mean 1,752.0, 5–95% 1,590.6–1,914.2), **variance ratio 0.65 (out of band)**.
   - OU fit 1991-01-01..2023-12-31: 12,053 days, 12,052 pairs; φ 0.778 (κ 0.25/day); σ_m 1.46–1.85 °C (highest in winter); trend +0.030 °C/yr; residual lag-1 0.08. 2.6 s (Jan) and 8.6 s (Nov–Mar) per request.
+- **Spec 008 — walk-forward backtest (library)**: on branch `feat/008-walk-forward-backtest` (stacked on the docs branch of PR #31).
+  - `backtest` package: `WalkForwardBacktest.run` (expanding window, inputs as `POST /price`, OU seed + y), `Forecast`, `TargetOutcome`, `MethodSummary`, `BacktestResult`, `OuSettings`, `Crps` (closed-form normal; sorted ensemble form). `model`: `OuSimulation.simulate` / `OuSimulationPaths` (`price` delegates, bit-identical); `NormalDistribution` and `quantileType7` public (owner OK). `./gradlew runLondonBacktest` (runner in the test source set).
+  - 706 Java tests green (98 new incl. parameterized); spotless + javadoc clean; 11/11 criteria ticked. Review round 1: `code-reviewer` and `quant-reviewer` both `VERDICT: PASS` (quant reproduced the Jan CRPS table in Python); suggestions taken. Owner OK: the look-ahead test compares predictions field by field (a `Forecast` also holds its scores).
+  - **London, training from 1991, tick £20, 1 dp, OU 20,000 paths seed 42.** Jan K400, 24 targets 2001–2024: mean CRPS (°C·day) BURN 24.21, NORMAL 23.75, DETRENDED_BURN 26.03, DETRENDED_NORMAL 25.53, OU 23.18; paired vs DETRENDED_NORMAL: BURN −1.33 ± 1.45, NORMAL −1.79 ± 1.45, DETRENDED_BURN +0.50 ± 0.27, OU −2.35 ± 1.41; coverage 0.79 / 0.83 / 0.83 / 0.88 / 0.92; payoff bias −19 to −52 (SE ≈ £125). Nov–Mar K1800, 23 targets 2001–2023: mean CRPS 80.40 / 80.79 / 82.64 / 83.08 / 81.99; OU paired −1.09 ± 7.73; coverage 0.74 / 0.83 / 0.74 / 0.70 / 0.74; OU payoff bias −£374 ± 416, others +£140 to +£272. No difference reaches 2 SE.
 - **Spec 006 amendment D — OU price in `POST /price`**: merged to `main` via [PR #29](https://github.com/peter11232313/weather-derivatives-pricer/pull/29) (`a024d10`).
   - Optional `ou` {paths 2..200,000, default 100,000; seed required; needs `targetSeasonYear`}; OU checks right after the look-ahead guard (before currency and load); fit on the calendar years of the window (≤ 100), trimmed after a year-crossing hindcast season; fit shortfall → 422; `varianceRatio` vs `detrended.normal` with a 0.8–1.2 flag.
   - 608 Java tests green (70 new incl. parameterized cases); spotless + javadoc clean; 12/12 criteria ticked. Review round 1: code PASS, quant BLOCKED (hindcast leak at target first − 1 for Nov–Mar seasons) → fixed test-first; minimum 2 paths; ratio n − 1 bias documented. Round 2: both `VERDICT: PASS`; NITs taken.
   - Owner OKs: four existing-test edits (field sets gain `ou`, trailing `null`); `paths` 1 moved to the rejected cases.
 
 ## Next
-1. Owner to decide on the OU findings from the first real prices (Open questions): a per-month or per-season trend, and the Nov–Mar variance shortfall.
-2. ERA5-vs-Met Office station bias check (needs observed Heathrow data).
-3. Later: CDD index, collars/strips; kernel-density amendment to spec 005; harmonic σ or conditional start for the OU model.
+1. Owner to decide on the OU findings (Open questions), now with the spec 008 backtest as evidence: the Jan trend gap is not supported as a weakness; the Nov–Mar variance shortfall is suggested (OU coverage 0.74) but not proven. Any OU change can be re-scored with `runLondonBacktest`.
+2. Expose the backtest as `POST /backtest` (spec 006 amendment E), if wanted.
+3. ERA5-vs-Met Office station bias check (needs observed Heathrow data).
+4. Extend the London data past 2024 (ERA5T for the latest months) for a live 2026/27 price.
+5. Later: CDD index, collars/strips; kernel-density amendment to spec 005; harmonic σ or conditional start for the OU model.
 
 ## Open questions
 **First real London prices (2026-11-29; owner to decide)**
 - OU trend: the seasonal mean has one all-year trend (+0.030 °C/yr on 1991–2023), but January's own trend is about 0 (−0.0007, t −0.03). Projected to 2024 it lowers the Jan index by about 12 °C·day (401 vs 413), and that alone explains the OU Jan call at £347 vs £465–469 for the other methods (a normal at the OU mean and sd gives the same £346). Options: a per-month (or per-season) trend in `SeasonalMean`, or fitting the OU model on the contract months only. A spec 007 amendment.
 - OU variance: on Nov–Mar the simulated index variance is 0.65 of the detrended historical one (out of band). The daily AR(1) misses year-to-year persistence, so OU option prices on long seasons are probably too low. Options: a slow second AR component or a yearly random effect in the mean; or report OU only with a warning when the ratio is out of band.
+- Backtest evidence (spec 008, 2026-12-01): Jan OU is not worse than the others over 2001–2024 (paired CRPS −2.35 ± 1.41 vs DETRENDED_NORMAL); the 2024 gap was a bad year, not a pattern. Detrending January slightly hurts (+1.8 vs NORMAL, inconclusive; driven by 2008–10). Nov–Mar OU 90% coverage 0.74 with misses mostly on cold winters fits the variance shortfall (P ≈ 0.02 before window overlap): suggestive, not proven.
 
 **Spec 007 review findings (non-blocking; owner to decide)**
 - met SHOULD: τ = day of year / 365.25 (approved spec) shifts the season by about a day in leap years and steps at year end; about ±1 °C·day in shoulder months. Alternative: continuous phase τ = days since firstDay / 365.25.

@@ -122,7 +122,7 @@ targets 2001..2023, because season 2024 would need March 2025.
   season and the date.
 - [x] `ou = null`: OU is absent from every forecast and from the summary, and the four
   season-based methods are unchanged.
-- [ ] **First real backtest recorded in PROGRESS and DEVELOPMENT-LOG** (London, Jan K 400 and
+- [x] **First real backtest recorded in PROGRESS and DEVELOPMENT-LOG** (London, Jan K 400 and
   Nov–Mar K 1800, 1991 start): the summary table per method, and the paired CRPS difference
   against `DETRENDED_NORMAL` with its standard error.
 - [x] All tests green, lint clean. Javadoc on public types. README "Library" section with a
