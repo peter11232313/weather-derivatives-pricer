@@ -285,6 +285,17 @@ Contents
 | 5o.7 | London result: does the backtest confirm the OU Jan weakness from 5n.1? | No. Over 24 Januaries OU has the best mean CRPS (paired −2.35 ± 1.41, inconclusive). On Nov–Mar all methods are within 3%; OU's coverage 0.74 (misses mostly cold winters) is the one sign of the variance shortfall. Caution: the OU questions were raised on the same years. |
 | 5o.8 | The test-result script still pointed at the removed `../wdp-007` worktree and reported the old 608 count. | Noticed because the count did not move after adding tests; fixed the path. Lesson: check that a test count changes when tests are added. |
 
+## 5p. Hexagonal architecture adopted (2026-12-02)
+
+| # | Difficulty / question | Resolution and rationale |
+| --- | --- | --- |
+| 5p.1 | The owner wants all future Spring Boot work to follow their hexagonal rules document. Is a markdown file enough? | No: a document is read, not enforced. Three parts: the rules in `docs/architecture.md` with ADR 0006, AGENTS.md and the `code-reviewer` agent pointing at them, and an ArchUnit test (spec 009a) so `./gradlew test` fails on a breach. |
+| 5p.2 | How far is `main` from the rules? | The core (`index`, `contract`, `model`, `backtest`) is already framework-free, with no system clock and only seeded randomness. 12 breaches, all in `api`/`data`. The worst is that `PriceService` catches the adapter's `CityFileNotFoundException` (D1) and takes and returns web DTOs (AP2, AP3). Listed in ADR 0006. |
+| 5p.3 | The rules were written for a database-backed service. | The owner accepted 7 recommendations: feature sub-packages under `domain`; no unit value objects (units stay in names); static analysis classes as domain services; IAE/NPE allowed for bad arguments with a `PricerException` base; Bean Validation and `ProblemDetail` deferred to an API-change spec, because both change the public error behaviour; one Gradle module. Testing stays as `java-style.md` says (no Mockito or `@WebMvcTest`). |
+| 5p.4 | Fixes to the rules document itself. | The ArchUnit example would fail on any service without every listed adapter: added `withOptionalLayers(true)`. Spring Boot 4 ships Jackson 3 under `tools.jackson..`, which the framework-free rule missed. Added rules the text required but nothing checked: an application layer free of framework code apart from `@Service`/`@Transactional`, no no-argument `now()` or unseeded randomness in the core, `adapter.out` not calling `port.in`, adapters not importing `config`. Replaced the diagram lost in export. |
+| 5p.5 | Where does `PricerApplication` go? `config` looks natural. | The root package. `@SpringBootApplication` scans its own package and below, so in `config` it would find no adapter or service. Added to the doc's Allowed exceptions. |
+| 5p.6 | Migrating in one change or in steps? | Phase 0 is this documentation. Spec 009a covers the package moves and ArchUnit, with no logic change. Spec 009b covers the ports and use case, and moves the OU fit window into the domain, which ends the copy noted in 5o.3. Until then, a reviewer does not block a change for a listed breach it did not add. |
+
 ## 6. Workflow lessons
 
 - **Tests first, always.** A red commit precedes every implementation; tests are never weakened. Reviews only ever added tests.
@@ -317,6 +328,7 @@ Contents
 | REST endpoint: Spring Boot via Gradle platform; all methods in one call; localhost only | spec 006 |
 | Daily seasonal OU: K = 2 harmonics, monthly σ, stationary start, QR fit, seeded `L64X128MixRandom` | spec 007 |
 | OU price in the API: nested `ou`, paths 2..200,000, calendar-year fit window (≤ 100 y, trimmed after a year-crossing hindcast), fit shortfall 422, variance ratio 0.8–1.2 flag | spec 006 amendment D |
+| Hexagonal architecture for `pricer/`, with 8 deviations; migration in specs 009a/009b | [ADR 0006](decisions/0006-hexagonal-architecture.md), `docs/architecture.md` |
 
 ## 8. Still open
 

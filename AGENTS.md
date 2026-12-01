@@ -15,10 +15,12 @@ Portfolio project: code quality and correctness matter more than features.
 - `pricer/.../index` degree-day indices · `.../model` burn, index-distribution, daily OU sim
 - `pricer/.../contract` payoffs (call/put/swap/collar, tick, cap) · `.../api` REST layer only
 - Specs: `docs/specs/NNN-*.md` · Decisions: `docs/decisions/`
+- Target Java layout (hexagonal): `docs/architecture.md` + ADR 0006; the packages above move there in specs 009a/009b
 
 ## Rules
 - Read the relevant spec before coding; if none exists, stop and ask for one.
-- Java code follows `docs/java-style.md` (types, errors, tests, Spring Boot in `api` only).
+- Java code follows `docs/java-style.md` (types, errors, tests, Spring Boot in adapters and `config` only).
+- Java code follows `docs/architecture.md` (hexagonal: dependencies point inward, the core talks to the outside only through ports) with the deviations in ADR 0006.
 - Python code follows `docs/python-style.md` (structure, errors, atomic writes, pytest).
 - Write or update tests first; never weaken or delete a failing test to make it pass.
 - Units in names: `tempC`, `hddDegC`, `notionalGbp`. Dates are `LocalDate` in UTC.
