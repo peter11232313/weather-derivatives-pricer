@@ -12,10 +12,10 @@ Portfolio project: code quality and correctness matter more than features.
 
 ## Structure
 - `data-prep/` Python: ERA5 → daily Tmax/Tmin per settlement station → `data/processed/` → (publish) → `data/pricer/<city>.parquet`
-- `pricer/.../index` degree-day indices · `.../model` burn, index-distribution, daily OU sim
-- `pricer/.../contract` payoffs (call/put/swap/collar, tick, cap) · `.../api` REST layer only
+- `pricer/.../domain` (no Spring): `index` degree-day indices · `contract` payoffs (call/put/swap/collar, tick, cap) · `pricing` burn, index-distribution, daily OU sim · `backtest` walk-forward · `exception`
+- `pricer/.../adapter/in/web` REST layer (interim home of `PriceService` and the config classes until spec 009b) · `.../adapter/out/file` Parquet loader · `PricerApplication` in the root package
 - Specs: `docs/specs/NNN-*.md` · Decisions: `docs/decisions/`
-- Target Java layout (hexagonal): `docs/architecture.md` + ADR 0006; the packages above move there in specs 009a/009b
+- Java layout and rules (hexagonal): `docs/architecture.md` + ADR 0006; `ArchitectureTest` enforces them. Spec 009b adds `application` (ports, use case) and `config`
 
 ## Rules
 - Read the relevant spec before coding; if none exists, stop and ask for one.

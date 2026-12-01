@@ -30,7 +30,9 @@ nohup.out
 .idea/
 *.iml
 .vscode/
-out/
+# IntelliJ build output only: a bare out/ would also hide src/.../adapter/out/ (spec 009a)
+/out/
+/pricer/out/
 .DS_Store
 Thumbs.db
 

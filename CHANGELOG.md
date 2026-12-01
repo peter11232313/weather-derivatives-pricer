@@ -2,7 +2,19 @@
 
 ## Unreleased
 
+### Changed
+- pricer (spec 009a, ADR 0006): packages follow the hexagonal layout. `index`, `contract`,
+  `model` and `backtest` are now `domain.index`, `domain.contract`, `domain.pricing` and
+  `domain.backtest`; `TemperatureDataException` is in `domain.exception`; `data` is
+  `adapter.out.file`; `api` is `adapter.in.web`; `PricerApplication` is in the root package.
+  No behaviour change: the same 706 tests pass, `POST /price` and `runLondonBacktest` give
+  identical output. Library callers update their imports.
+
 ### Added
+- pricer (spec 009a): `ArchitectureTest` checks a framework-free domain, inward-only domain
+  dependencies, no hidden clock or randomness in the domain, no package cycles, and no
+  `adapter.out` → `adapter.in` dependency; each rule is also tested on a breaking fixture.
+  New test-only dependency: ArchUnit 1.5.1 (core library).
 - pricer (spec 008): walk-forward backtest (library, package `backtest`).
   `WalkForwardBacktest.run` fits BURN, NORMAL, DETRENDED_BURN, DETRENDED_NORMAL and (optional)
   OU on the seasons before each target, with the same inputs as `POST /price`, and scores each

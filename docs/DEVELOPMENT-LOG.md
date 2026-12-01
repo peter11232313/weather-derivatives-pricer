@@ -296,6 +296,18 @@ Contents
 | 5p.5 | Where does `PricerApplication` go? `config` looks natural. | The root package. `@SpringBootApplication` scans its own package and below, so in `config` it would find no adapter or service. Added to the doc's Allowed exceptions. |
 | 5p.6 | Migrating in one change or in steps? | Phase 0 is this documentation. Spec 009a covers the package moves and ArchUnit, with no logic change. Spec 009b covers the ports and use case, and moves the OU fit window into the domain, which ends the copy noted in 5o.3. Until then, a reviewer does not block a change for a listed breach it did not add. |
 
+## 5q. Spec 009a — hexagonal package layout and ArchitectureTest (2026-12-02)
+
+| # | Difficulty / question | Resolution and rationale |
+| --- | --- | --- |
+| 5q.1 | Where do `PriceService`, `TemperatureSource` and the configuration classes go in a moves-only change? | `adapter.in.web` for now (owner). `PriceService` takes web DTOs and reads `PricerProperties`; in `application` or `config` it would add breaches and a web↔config cycle. ADR 0006 Migration amended: `application`, `config` and the other half of D5 come in 009b. |
+| 5q.2 | `archunit-junit5` or the core library? | Core library 1.5.1, rules run from plain JUnit `@Test` methods: no second JUnit Platform engine that has to match JUnit 6.1. Its one transitive dependency, `slf4j-api`, is managed by the Boot BOM. |
+| 5q.3 | What is "red" for an architecture test before the moves? | Without `allowEmptyShould`, a rule that matches no classes fails ("failed to check any classes"). Before the moves the 5 production rules and the layout check failed (6), and the 6 fixture tests passed. The same setting keeps the rules from going vacuous after a later rename. |
+| 5q.4 | How to prove the moves changed nothing? | Same 706 test names (multiset compare of the XML results before and after; 693 unique because parameterized names repeat); a line filter on `git diff -M main` leaving only three `@throws` package references and their re-wrap; `POST /price` byte-identical; `runLondonBacktest` identical apart from a log timestamp. |
+| 5q.5 | Types that shared a package needed no import: after `TemperatureDataException` moved to `domain.exception`, `DailyTemp`, `DailyTemps`, `HddIndex` and two tests no longer compiled. | The move script adds the import where the type is used in the old package. Only import lines change. |
+| 5q.6 | Two fixture files (`archfixture/.../adapter/out/...`) were never committed, although the tests passed locally. | `.gitignore` had a bare `out/` (for IntelliJ output), which ignores every folder named `out`. `git mv` of tracked files hid the problem for the production code; any new outbound-adapter file would have been silently dropped and CI would not compile. Anchored to `/out/` and `/pricer/out/`. Lesson: after adding files, check `git status --ignored` for the source tree. |
+| 5q.7 | Comments and Javadoc that still describe the old layers (for example "lives in the API layer" on `OuVarianceRatio`). | Left as they are: the spec allows package/import changes only. 009b rewrites those classes and their Javadoc. |
+
 ## 6. Workflow lessons
 
 - **Tests first, always.** A red commit precedes every implementation; tests are never weakened. Reviews only ever added tests.

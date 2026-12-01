@@ -26,6 +26,7 @@ dependencies {
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.spring.boot.starter.webmvc.test)
     testImplementation(libs.duckdb.jdbc)
+    testImplementation(libs.archunit)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
@@ -50,7 +51,7 @@ tasks.register<JavaExec>("runLondonBacktest") {
     group = "verification"
     description = "Runs the spec 008 walk-forward backtest on data/pricer/london.parquet."
     classpath = sourceSets["test"].runtimeClasspath
-    mainClass = "com.weatherderivatives.pricer.backtest.LondonBacktestRunner"
+    mainClass = "com.weatherderivatives.pricer.domain.backtest.LondonBacktestRunner"
     workingDir = rootDir.parentFile
     jvmArgs("-Dstdout.encoding=UTF-8")
 }
