@@ -2,13 +2,13 @@ package com.weatherderivatives.pricer.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import com.weatherderivatives.pricer.backtest.BacktestFixtures;
-import com.weatherderivatives.pricer.backtest.BacktestResult;
-import com.weatherderivatives.pricer.backtest.Forecast;
-import com.weatherderivatives.pricer.backtest.Method;
-import com.weatherderivatives.pricer.backtest.OuSettings;
-import com.weatherderivatives.pricer.backtest.TargetOutcome;
-import com.weatherderivatives.pricer.backtest.WalkForwardBacktest;
+import com.weatherderivatives.pricer.domain.backtest.BacktestFixtures;
+import com.weatherderivatives.pricer.domain.backtest.BacktestResult;
+import com.weatherderivatives.pricer.domain.backtest.Forecast;
+import com.weatherderivatives.pricer.domain.backtest.Method;
+import com.weatherderivatives.pricer.domain.backtest.OuSettings;
+import com.weatherderivatives.pricer.domain.backtest.TargetOutcome;
+import com.weatherderivatives.pricer.domain.backtest.WalkForwardBacktest;
 import com.weatherderivatives.pricer.domain.contract.HddContract;
 import com.weatherderivatives.pricer.domain.index.DailyTemps;
 import java.nio.file.Path;

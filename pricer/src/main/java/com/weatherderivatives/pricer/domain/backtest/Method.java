@@ -1,4 +1,4 @@
-package com.weatherderivatives.pricer.backtest;
+package com.weatherderivatives.pricer.domain.backtest;
 
 /** The pricing methods a backtest compares (spec 008), in report order. */
 public enum Method {

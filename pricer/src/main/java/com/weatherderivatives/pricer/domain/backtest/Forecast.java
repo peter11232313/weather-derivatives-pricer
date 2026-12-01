@@ -1,4 +1,4 @@
-package com.weatherderivatives.pricer.backtest;
+package com.weatherderivatives.pricer.domain.backtest;
 
 /**
  * One method's forecast of one target season, and its scores against the realised index.

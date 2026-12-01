@@ -1,4 +1,4 @@
-package com.weatherderivatives.pricer.backtest;
+package com.weatherderivatives.pricer.domain.backtest;
 
 import com.weatherderivatives.pricer.domain.pricing.NormalDistribution;
 import java.util.Arrays;

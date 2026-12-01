@@ -1,4 +1,4 @@
-package com.weatherderivatives.pricer.backtest;
+package com.weatherderivatives.pricer.domain.backtest;
 
 import com.weatherderivatives.pricer.domain.contract.HddContract;
 import java.util.Collections;

@@ -1,4 +1,4 @@
-package com.weatherderivatives.pricer.backtest;
+package com.weatherderivatives.pricer.domain.backtest;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;

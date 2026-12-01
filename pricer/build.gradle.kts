@@ -51,7 +51,7 @@ tasks.register<JavaExec>("runLondonBacktest") {
     group = "verification"
     description = "Runs the spec 008 walk-forward backtest on data/pricer/london.parquet."
     classpath = sourceSets["test"].runtimeClasspath
-    mainClass = "com.weatherderivatives.pricer.backtest.LondonBacktestRunner"
+    mainClass = "com.weatherderivatives.pricer.domain.backtest.LondonBacktestRunner"
     workingDir = rootDir.parentFile
     jvmArgs("-Dstdout.encoding=UTF-8")
 }
