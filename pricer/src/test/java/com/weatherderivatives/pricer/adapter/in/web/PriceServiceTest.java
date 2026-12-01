@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.weatherderivatives.pricer.domain.contract.ContractType;
+import com.weatherderivatives.pricer.domain.exception.CityNotFoundException;
+import com.weatherderivatives.pricer.domain.exception.InvalidRequestException;
 import java.nio.file.Path;
 import java.time.YearMonth;
 import java.util.Map;

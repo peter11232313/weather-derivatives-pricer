@@ -1,5 +1,7 @@
 package com.weatherderivatives.pricer.adapter.in.web;
 
+import com.weatherderivatives.pricer.domain.exception.CityNotFoundException;
+import com.weatherderivatives.pricer.domain.exception.InvalidRequestException;
 import com.weatherderivatives.pricer.domain.exception.TemperatureDataException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

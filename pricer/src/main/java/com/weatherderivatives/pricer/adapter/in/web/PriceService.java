@@ -3,6 +3,8 @@ package com.weatherderivatives.pricer.adapter.in.web;
 import com.weatherderivatives.pricer.adapter.out.file.CityFileNotFoundException;
 import com.weatherderivatives.pricer.domain.contract.ContractType;
 import com.weatherderivatives.pricer.domain.contract.HddContract;
+import com.weatherderivatives.pricer.domain.exception.CityNotFoundException;
+import com.weatherderivatives.pricer.domain.exception.InvalidRequestException;
 import com.weatherderivatives.pricer.domain.exception.TemperatureDataException;
 import com.weatherderivatives.pricer.domain.index.DailyTemps;
 import com.weatherderivatives.pricer.domain.index.HddIndex;

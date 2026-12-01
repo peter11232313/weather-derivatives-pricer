@@ -1,7 +1,7 @@
-package com.weatherderivatives.pricer.adapter.in.web;
+package com.weatherderivatives.pricer.domain.exception;
 
-/** A client error in the request (a missing field or a term the library rejects); mapped to 400. */
-public final class InvalidRequestException extends RuntimeException {
+/** An invalid pricing request (a missing field, a term the library rejects, or a broken rule). */
+public final class InvalidRequestException extends PricerException {
 
   private static final long serialVersionUID = 1L;
 
