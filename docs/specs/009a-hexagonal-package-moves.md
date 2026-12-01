@@ -81,20 +81,23 @@ Out:
     paired −2.35 ± 1.41.
 
 ## Acceptance criteria
-- [ ] **Same tests, same results.** The set of test method names (class simple name + method +
+- [x] **Same tests, same results.** The set of test method names (class simple name + method +
   parameter display name) before and after is identical: 706 tests, all green. Only the package
   part of each test's id changes.
-- [ ] **Moves only.** `git diff -M main` shows every moved file as a rename. Each changed line is
-  a `package`, `import` or Javadoc `{@link}`/`{@code}` package reference, or one of these:
+- [x] **Moves only.** `git diff -M main` shows every moved file as a rename. Each changed line is
+  a `package`, `import` or Javadoc `{@link}`/`{@code}`/`@throws` package reference (and its
+  re-wrap by google-java-format), or one of these:
   - the `runLondonBacktest` `mainClass`;
   - the new `ArchitectureTest`, its fixtures, and the ArchUnit catalog and build lines;
-  - docs.
-- [ ] **Target layout.** No class remains in `api`, `data`, `index`, `contract`, `model` or
+  - docs;
+  - `.gitignore`: the bare `out/` rule is anchored to `/out/` and `/pricer/out/`, because it
+    hid every folder named `out`, including `adapter/out/` (found during implementation).
+- [x] **Target layout.** No class remains in `api`, `data`, `index`, `contract`, `model` or
   `backtest`. `PricerApplication` is the only class in the root package.
   `./gradlew bootRun` starts, and `GET /health` returns `{"status":"ok"}`, which shows that the
   component scan finds the web adapter from the root package.
-- [ ] **A1–A5 pass** on the production classes.
-- [ ] **Each rule fails on its fixture.** Given a fixture class that breaks A1 (imports
+- [x] **A1–A5 pass** on the production classes.
+- [x] **Each rule fails on its fixture.** Given a fixture class that breaks A1 (imports
   `org.springframework.stereotype.Component` in a `domain` package), then A1 fails and the
   message names the fixture class. Likewise for:
   - A2: a domain class referencing an `adapter` class;
@@ -102,13 +105,13 @@ Out:
     `LocalDate.now(Clock)` passes A3;
   - A4: two packages referencing each other;
   - A5: an `adapter.out` class referencing an `adapter.in` class.
-- [ ] **A3 allows the seeded OU generator.** `OuSimulation`, which builds its generator from the
+- [x] **A3 allows the seeded OU generator.** `OuSimulation`, which builds its generator from the
   caller's seed with `RandomGeneratorFactory`, passes A3 (covered by A3 passing on production).
-- [ ] **Output unchanged.**
+- [x] **Output unchanged.**
   - The endpoint tests (`PriceEndpoint*Test`, field set and values) pass unchanged apart from
     their package lines.
   - `runLondonBacktest` still prints the PROGRESS tables (manual check, recorded in the PR).
-- [ ] All tests green, spotless and javadoc clean. CHANGELOG updated. README, AGENTS.md,
+- [x] All tests green, spotless and javadoc clean. CHANGELOG updated. README, AGENTS.md,
   `java-style.md` and ADR 0006 name the new packages.
 
 ## Open questions

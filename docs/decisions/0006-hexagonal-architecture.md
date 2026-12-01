@@ -3,7 +3,7 @@
 - Status: accepted
 - Date: 2026-12-02
 - Rules: [docs/architecture.md](../architecture.md)
-- Migration: specs 009a and 009b (to be written)
+- Migration: [spec 009a](../specs/009a-hexagonal-package-moves.md) (done) and 009b
 
 ## Context
 The owner wants every future change to the Spring Boot app (`pricer/`) to follow one written
@@ -66,16 +66,22 @@ Adopt `docs/architecture.md` for all Java code in `pricer/`, with the deviations
 | 5 | IN3 (Bean Validation) | **Deferred** to a later API-change spec. Until then, required fields are checked by hand, in the order spec 006 fixes. | Needs a new dependency (`spring-boot-starter-validation`). It would also report all missing fields before the look-ahead guard and change the error messages, which is a change to the public API. |
 | 6 | E3 (`ProblemDetail`) | **Deferred** to the same API-change spec. The `{error, message}` body stays. | It changes the body clients see. |
 | 7 | EN2 (separate build modules) | **Permanent:** one Gradle module plus ArchUnit. | A small service; ArchUnit gives the same protection without the build split. |
-| 8 | Testing table (Mockito, `@WebMvcTest`) | **Permanent:** hand-written fakes and `@SpringBootTest` + MockMvc endpoint tests stay, as `docs/java-style.md` says. ArchUnit (`archunit-junit5`, test scope) is the one new dependency, added in spec 009a with its reason in the PR. | No mocking library has been needed so far. End-to-end endpoint tests pin the JSON field set. |
+| 8 | Testing table (Mockito, `@WebMvcTest`) | **Permanent:** hand-written fakes and `@SpringBootTest` + MockMvc endpoint tests stay, as `docs/java-style.md` says. ArchUnit (the core library `com.tngtech.archunit:archunit`, test scope, run from plain JUnit tests so no second test engine has to match JUnit 6) is the one new dependency, added in spec 009a with its reason in the PR. | No mocking library has been needed so far. End-to-end endpoint tests pin the JSON field set. |
 
 The read-only service row in the doc's Allowed exceptions also applies. DM9, T1–T4, OUT3, OUT4,
 IN6, E4 and TS3 have nothing to apply to here.
 
 ## Migration
-- **Spec 009a: package moves and ArchUnit.** Classes and tests move to the target packages; only
-  `package` and `import` lines change. `PricerApplication` moves to the root package. Add the ArchUnit
-  test for D1, D5, D7 and a framework-free domain. No behaviour change: the endpoint tests are the
-  safety net.
+- **Spec 009a: package moves and ArchUnit (done).** Classes and tests moved to `domain.*`,
+  `adapter.out.file` and `adapter.in.web`; only `package` and `import` lines changed.
+  `PricerApplication` moved to the root package. `ArchitectureTest` checks a framework-free domain,
+  D1 for the domain, no hidden clock or randomness, no cycles (D7) and `adapter.out` not
+  depending on `adapter.in` (half of D5).
+  - **Amended (owner, spec 009a):** the rest of `api`, including `PriceService`, `TemperatureSource`
+    and the configuration classes, sits in `adapter.in.web` for now. Splitting them into
+    `application` and `config` needs the logic changes of 009b; done earlier, it would add
+    breaches and a web↔config cycle. So the other half of D5 (`adapter.in` → `adapter.out`,
+    today breaches 1 and 8) and the `config` package also come in 009b.
 - **Spec 009b: ports and use case.**
   - Add `PriceContractUseCase`, its command and result, and a web mapper. Move the port into the
     core. The Parquet adapter implements it and translates the missing-file error (breaches 1–4,
@@ -83,7 +89,8 @@ IN6, E4 and TS3 have nothing to apply to here.
   - Move `OuFitWindow` and `OuVarianceRatio` into the domain, so `PriceService` and `backtest`
     share one fit window (breaches 5, 6).
   - Add the `PricerException` base (breach 9).
-  - Extend ArchUnit with D4 and a framework-free application layer.
+  - Move `PriceService` to `application.service` and the configuration classes to `config`.
+  - Extend ArchUnit with D4, the other half of D5 and a framework-free application layer.
 - **Until 009b merges,** the listed breaches in existing code are known and allowed. New code
   follows `docs/architecture.md` where the current layout allows it. A reviewer does not block a
   change for a listed breach it did not add.

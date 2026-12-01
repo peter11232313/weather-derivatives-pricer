@@ -38,9 +38,10 @@ Formatting is google-java-format via Spotless (`./gradlew spotlessApply`); don't
 - Layers, ports and dependency rules are in `docs/architecture.md`, with this project's deviations
   in ADR 0006. Spring stays in adapters and `config`; the domain imports no Spring, and the
   application layer only `@Service` and `@Transactional`.
-- Until spec 009a moves the code, Spring lives in `pricer.api`, and `contract`, `index`, `model`,
-  `backtest` and `data` import none. After 009a, `PricerApplication` sits in the root package so
-  component scanning covers every layer.
+- Spring lives in `adapter.in.web` (until spec 009b moves `PriceService` to `application` and the
+  configuration classes to `config`); `domain.*` and `adapter.out.file` import none, which
+  `ArchitectureTest` checks. `PricerApplication` sits in the root package so component scanning
+  covers every layer.
 - Constructor injection with `private final` fields; no `@Autowired` on fields or setters.
 - Controllers are thin: map the request to a command, call the use case (inbound port), map the
   result to a DTO. Application services orchestrate domain calls and outbound ports, take and
