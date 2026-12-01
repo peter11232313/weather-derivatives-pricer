@@ -15,7 +15,8 @@ move, delete, commit or push.
 - Changes: `git status`, `git diff <base>...HEAD` (base = `main`, or `master` if main
   doesn't exist) AND `git diff` for uncommitted work. Include new untracked files.
 - Read AGENTS.md for the project's commands, rules and definition of done.
-- Read docs/java-style.md for Java and Spring Boot conventions; a violation in changed code is a SHOULD (a BLOCKER if Spring leaks outside `api` or an error body exposes internals).
+- Read docs/java-style.md for Java and Spring Boot conventions; a violation in changed code is a SHOULD (a BLOCKER if Spring leaks into the domain or application core, or an error body exposes internals).
+- Read docs/architecture.md (hexagonal rules) and docs/decisions/0006-hexagonal-architecture.md. A breach of a MUST rule in changed Java code is a BLOCKER, unless ADR 0006 lists it as a deviation or as a known breach awaiting specs 009a/009b that the change did not add. For a change touching more than one layer, run the doc's code review checklist.
 - Read docs/python-style.md for data-prep conventions; a violation in changed code is a SHOULD (a BLOCKER if a write is not atomic or partial/NaN-padded data is returned instead of an error).
 
 ## 2. Run the checks

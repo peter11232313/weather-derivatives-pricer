@@ -18,7 +18,8 @@ Formatting is google-java-format via Spotless (`./gradlew spotlessApply`); don't
 ## Errors
 - Bad input → `IllegalArgumentException`. Bad data → `TemperatureDataException`, naming the
   season, date or column. Never catch and ignore; never return NaN in place of an error.
-- The library knows nothing about HTTP status codes; mapping happens only in `api` (see below).
+- The library knows nothing about HTTP status codes; mapping happens only in the web adapter
+  (today `api`; see below).
 
 ## Docs
 - Every public type, constructor and method has Javadoc, including Spring-created classes
@@ -33,15 +34,20 @@ Formatting is google-java-format via Spotless (`./gradlew spotlessApply`); don't
 - Files go in `@TempDir`; never read `data/`. Assert exact values with an explicit tolerance;
   a known-answer test states where the number comes from.
 
-## Spring Boot (`api` package only)
-- Spring stays in `pricer.api`. `contract`, `index`, `model` and `data` import no Spring and stay
-  usable as a plain library. `PricerApplication` sits in `api`, so component scanning covers
-  only `api`.
+## Spring Boot (adapters and `config` only)
+- Layers, ports and dependency rules are in `docs/architecture.md`, with this project's deviations
+  in ADR 0006. Spring stays in adapters and `config`; the domain imports no Spring, and the
+  application layer only `@Service` and `@Transactional`.
+- Until spec 009a moves the code, Spring lives in `pricer.api`, and `contract`, `index`, `model`,
+  `backtest` and `data` import none. After 009a, `PricerApplication` sits in the root package so
+  component scanning covers every layer.
 - Constructor injection with `private final` fields; no `@Autowired` on fields or setters.
-- Controllers are thin: map the request, call the service, return a DTO. Services map DTOs ↔
-  library calls and contain no pricing maths.
-- Request and response bodies are DTO records in `api`. Never expose library types directly as
-  JSON (field names would change with library refactors).
+- Controllers are thin: map the request to a command, call the use case (inbound port), map the
+  result to a DTO. Application services orchestrate domain calls and outbound ports, take and
+  return no DTOs, and contain no pricing maths (from spec 009b; until then `PriceService` maps
+  DTOs ↔ library calls).
+- Request and response bodies are DTO records in the web adapter (today `api`). Never expose
+  library types directly as JSON (field names would change with library refactors).
 - Configuration is a `@ConfigurationProperties` record with `@DefaultValue`, not `@Value`.
   Document every property in `application.properties`.
 - Errors go through one `@RestControllerAdvice`. Bodies are `{error, message}`; no stack traces,
@@ -61,7 +67,8 @@ Formatting is google-java-format via Spotless (`./gradlew spotlessApply`); don't
   reason in the PR.
 
 ## Deliberately not used
-- `@WebMvcTest` slices: endpoint tests cover the real wiring end to end.
-- Lombok, MapStruct: records are enough, and both are new dependencies.
+- `@WebMvcTest` slices: endpoint tests cover the real wiring end to end (ADR 0006, deviation 8).
+- Lombok, MapStruct: records are enough, and both are new dependencies. Mappers are hand-written
+  (ADR 0006).
 - Bean Validation (`@Valid`): record constructors already validate; a second rule set would
-  duplicate error messages.
+  duplicate error messages. Deferred, not rejected: ADR 0006, deviation 5.

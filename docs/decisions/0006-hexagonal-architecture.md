@@ -1,0 +1,102 @@
+# 0006 — Hexagonal architecture for the pricer
+
+- Status: accepted
+- Date: 2026-12-02
+- Rules: [docs/architecture.md](../architecture.md)
+- Migration: specs 009a and 009b (to be written)
+
+## Context
+The owner wants every future change to the Spring Boot app (`pricer/`) to follow one written
+architecture: hexagonal (ports and adapters), as set out in `docs/architecture.md`. That document
+is written for a typical database-backed service. This one is a read-only pricing service: it reads
+Parquet files and computes prices, with no database, writes, transactions or messaging.
+
+A study of `main` at `0161268` found:
+- **The core is already clean.** `index`, `contract`, `model` and `backtest` import nothing from
+  Spring, `api` or `data`. They do not read the system clock, and the only randomness is OU's
+  generator built from the caller's seed. Their tests run without Spring.
+- **12 breaches**, all in `api` and `data`:
+  1. `PriceService` catches `data.CityFileNotFoundException`, an adapter class (D1, OUT6).
+  2. `PriceService` takes `PriceRequest` and returns `PriceResponse`, and maps the DTOs itself
+     (AP2, AP3, AP4, MAP1).
+  3. `PriceController` calls the concrete `PriceService`, not an inbound port (D4, AP1).
+  4. The outbound port `TemperatureSource` is in `api` (D3).
+  5. Business rules sit in `PriceService`: the look-ahead guard, the OU fit window and its hindcast
+     trim, and the 100-year fit limit (DM2, AP5). The fit window is also copied into `backtest`
+     (DEVELOPMENT-LOG 5o.3).
+  6. `OuVarianceRatio`, a domain calculation, sits in `api` (DM2).
+  7. `PriceService` takes `PricerProperties`, a Spring configuration record (C2).
+  8. There is no dedicated adapter class: `ParquetTemperatureLoader` does not implement the port,
+     and a lambda in `TemperatureSourceConfig` wraps it (C1, D6).
+  9. `CityNotFoundException` and `InvalidRequestException` are thrown by `PriceService` (the future
+     application service) but live in `api`.
+     There is no common exception base (E1, DM7).
+  10. No Bean Validation (IN3).
+  11. Error bodies are `{error, message}`, not `ProblemDetail` (E3).
+  12. No ArchUnit test (EN1).
+
+## Decision
+Adopt `docs/architecture.md` for all Java code in `pricer/`, with the deviations below.
+
+**Target packages** (under `com.weatherderivatives.pricer`):
+
+| Package | Holds (from today's code) |
+| --- | --- |
+| root | `PricerApplication` only; component scan must cover every package |
+| `domain.index` | `DailyTemp`, `DailyTemps`, `HddIndex` |
+| `domain.contract` | `ContractType`, `HddContract`, `HddPayoff`, `SettlementIndex` |
+| `domain.pricing` | today's `model`, plus `OuVarianceRatio` and a new `OuFitWindow` |
+| `domain.backtest` | today's `backtest` |
+| `domain.exception` | a `PricerException` base; `TemperatureDataException`, `CityNotFoundException` and the invalid-input exception |
+| `application.port.in` | `PriceContractUseCase`, its command and result records |
+| `application.port.out` | `LoadTemperaturesPort` (today's `TemperatureSource`); the settlement-currency lookup |
+| `application.service` | `PriceContractService` |
+| `adapter.in.web` | controller, request/response records, `ApiError`, `ApiExceptionHandler`, web mapper, `StrictJsonConfig` |
+| `adapter.out.file` | the Parquet adapter implementing `LoadTemperaturesPort`; `ParquetTemperatureLoader`; `CityFileNotFoundException`, which stays inside the adapter (translated to the domain `CityNotFoundException` in 009b) |
+| `config` | `PricerProperties`, bean wiring |
+
+**Deviations from `docs/architecture.md`:**
+
+| # | Rule | Decision | Why |
+| --- | --- | --- | --- |
+| 1 | Package structure (`domain/model, service, event, exception`) | Feature sub-packages: `domain.index`, `domain.contract`, `domain.pricing`, `domain.backtest`, `domain.exception`. The ArchUnit rules target `..domain..`. | The doc allows packaging by feature once a service has more than one area. These four are separate areas with their own specs. |
+| 2 | DM5, DM6 (value objects for units, typed IDs) | **Permanent:** not adopted. Units stay in names (`hddDegC`, `tickGbpPerDegC`), as AGENTS.md says. | Wrapping every `double` would touch every pricing class and test, slow the Monte Carlo inner loop, and add no check that the naming rule and the known-answer tests do not already give. There are no aggregate IDs. |
+| 3 | DM4 (rich models) | **Permanent:** the static analysis classes (`BurnAnalysis.run`, `OuSimulation.simulate`) are domain services. | Pricing is functions of data, not state changes on entities. DM4 is a SHOULD. |
+| 4 | E1 (only domain exceptions) | **Permanent:** the JDK's `IllegalArgumentException` and `NullPointerException` stay for bad arguments, as `docs/java-style.md` requires. Our own exceptions get a `PricerException` base (spec 009b). | The standard Java contract; the doc now states this as an allowed exception. |
+| 5 | IN3 (Bean Validation) | **Deferred** to a later API-change spec. Until then, required fields are checked by hand, in the order spec 006 fixes. | Needs a new dependency (`spring-boot-starter-validation`). It would also report all missing fields before the look-ahead guard and change the error messages, which is a change to the public API. |
+| 6 | E3 (`ProblemDetail`) | **Deferred** to the same API-change spec. The `{error, message}` body stays. | It changes the body clients see. |
+| 7 | EN2 (separate build modules) | **Permanent:** one Gradle module plus ArchUnit. | A small service; ArchUnit gives the same protection without the build split. |
+| 8 | Testing table (Mockito, `@WebMvcTest`) | **Permanent:** hand-written fakes and `@SpringBootTest` + MockMvc endpoint tests stay, as `docs/java-style.md` says. ArchUnit (`archunit-junit5`, test scope) is the one new dependency, added in spec 009a with its reason in the PR. | No mocking library has been needed so far. End-to-end endpoint tests pin the JSON field set. |
+
+The read-only service row in the doc's Allowed exceptions also applies. DM9, T1–T4, OUT3, OUT4,
+IN6, E4 and TS3 have nothing to apply to here.
+
+## Migration
+- **Spec 009a: package moves and ArchUnit.** Classes and tests move to the target packages; only
+  `package` and `import` lines change. `PricerApplication` moves to the root package. Add the ArchUnit
+  test for D1, D5, D7 and a framework-free domain. No behaviour change: the endpoint tests are the
+  safety net.
+- **Spec 009b: ports and use case.**
+  - Add `PriceContractUseCase`, its command and result, and a web mapper. Move the port into the
+    core. The Parquet adapter implements it and translates the missing-file error (breaches 1–4,
+    7, 8).
+  - Move `OuFitWindow` and `OuVarianceRatio` into the domain, so `PriceService` and `backtest`
+    share one fit window (breaches 5, 6).
+  - Add the `PricerException` base (breach 9).
+  - Extend ArchUnit with D4 and a framework-free application layer.
+- **Until 009b merges,** the listed breaches in existing code are known and allowed. New code
+  follows `docs/architecture.md` where the current layout allows it. A reviewer does not block a
+  change for a listed breach it did not add.
+
+## Consequences
+- Each future feature has a fixed place:
+  - a new pricing method goes in `domain.pricing`;
+  - a new endpoint gets an inbound port and a web adapter;
+  - a new data source is an outbound adapter.
+- The OU fit window gets one home, removing the copy between the API and the backtest and the parity
+  test that only guards it.
+- Specs 009a and 009b touch most files and test files, by moving them. Test moves change only
+  `package` and `import` lines; any test whose calls change (for example, `PriceServiceTest` once
+  the service takes a command) needs the owner's OK, per AGENTS.md.
+- `docs/java-style.md`, AGENTS.md and the `code-reviewer` agent point here, so humans and agents get
+  one rule set.
