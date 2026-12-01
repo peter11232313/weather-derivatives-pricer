@@ -39,9 +39,9 @@ Formatting is google-java-format via Spotless (`./gradlew spotlessApply`); don't
   in ADR 0006. Spring stays in adapters and `config`; the domain imports no Spring, and the
   application layer only `@Service` and `@Transactional`.
 - Spring lives in `adapter.in.web` (until spec 009b moves `PriceService` to `application` and the
-  configuration classes to `config`); `domain.*` and `adapter.out.file` import none, which
-  `ArchitectureTest` checks. `PricerApplication` sits in the root package so component scanning
-  covers every layer.
+  configuration classes to `config`). `domain.*` imports none (checked by `ArchitectureTest`);
+  `adapter.out.file` imports none today. `PricerApplication` sits in the root package so
+  component scanning covers every layer.
 - Constructor injection with `private final` fields; no `@Autowired` on fields or setters.
 - Controllers are thin: map the request to a command, call the use case (inbound port), map the
   result to a DTO. Application services orchestrate domain calls and outbound ports, take and
