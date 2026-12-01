@@ -62,6 +62,27 @@ public final class OuSimulation {
    */
   public static OuSimulationResult price(
       OuModel model, HddContract contract, int targetSeasonYear, int paths, long seed) {
+    return simulate(model, contract, targetSeasonYear, paths, seed).result();
+  }
+
+  /**
+   * Prices {@code contract} shifted to {@code targetSeasonYear}, as {@link #price}, and also keeps
+   * every path's settlement index (spec 008: the backtest scores the whole simulated distribution).
+   * {@code simulate(..).result()} equals {@code price(..)} with the same arguments, bit for bit.
+   *
+   * @param model the fitted model
+   * @param contract the contract terms; shifted with {@link HddContract#forSeason(int)}
+   * @param targetSeasonYear year of the target season's first accrual day
+   * @param paths number of paths, 1..{@value #MAX_PATHS}
+   * @param seed generator seed
+   * @return the summary result and the sorted path indices
+   * @throws NullPointerException if {@code model} or {@code contract} is null (names it)
+   * @throws IllegalArgumentException if {@code paths} is outside 1..{@value #MAX_PATHS}, or the
+   *     target season (or the day before it) is outside {@link LocalDate}'s range; each names the
+   *     argument and value
+   */
+  public static OuSimulationPaths simulate(
+      OuModel model, HddContract contract, int targetSeasonYear, int paths, long seed) {
     Objects.requireNonNull(model, "model");
     Objects.requireNonNull(contract, "contract");
     if (paths < 1 || paths > MAX_PATHS) {
@@ -119,21 +140,23 @@ public final class OuSimulation {
       minPayoff = Math.min(minPayoff, v);
       maxPayoff = Math.max(maxPayoff, v);
     }
-    return new OuSimulationResult(
-        mean(payoff),
-        payoffSd / Math.sqrt(paths),
-        payoffSd,
-        minPayoff,
-        maxPayoff,
-        mean(index),
-        sampleSd(index),
-        quantileType7(sortedIndex, 0.05),
-        quantileType7(sortedIndex, 0.50),
-        quantileType7(sortedIndex, 0.95),
-        days,
-        targetSeasonYear,
-        paths,
-        seed);
+    OuSimulationResult result =
+        new OuSimulationResult(
+            mean(payoff),
+            payoffSd / Math.sqrt(paths),
+            payoffSd,
+            minPayoff,
+            maxPayoff,
+            mean(index),
+            sampleSd(index),
+            quantileType7(sortedIndex, 0.05),
+            quantileType7(sortedIndex, 0.50),
+            quantileType7(sortedIndex, 0.95),
+            days,
+            targetSeasonYear,
+            paths,
+            seed);
+    return new OuSimulationPaths(result, sortedIndex);
   }
 
   /** Plain sum in path order over n; exactly the common value when all values are equal. */
@@ -165,8 +188,12 @@ public final class OuSimulation {
   /**
    * Hyndman–Fan type 7 quantile of sorted values: {@code h = (n − 1)p}, {@code x[⌊h⌋] + (h −
    * ⌊h⌋)(x[⌊h⌋ + 1] − x[⌊h⌋])}.
+   *
+   * @param sorted values in ascending order, at least one
+   * @param p probability in [0, 1]
+   * @return the type 7 quantile; for {@code p = 1} the largest value
    */
-  static double quantileType7(double[] sorted, double p) {
+  public static double quantileType7(double[] sorted, double p) {
     double h = (sorted.length - 1) * p;
     int lo = (int) Math.floor(h);
     if (lo + 1 >= sorted.length) {

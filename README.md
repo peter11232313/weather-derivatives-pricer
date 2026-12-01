@@ -229,6 +229,52 @@ look-ahead guard). And the fitted trend is extrapolated as if it were exact: on 
 b ≈ +0.04 °C/yr, which adds about 1 °C (roughly 30 °C·day on a January contract) by 2024,
 although the detrended-burn slopes on the same data are not significant.
 
+## Walk-forward backtest (spec 008)
+Weather contracts have no arbitrage price, so a method is judged by how its forecasts do over
+many seasons. For each target season `y`, every method is fitted on the seasons
+`firstSeasonYear..y − 1` only (exactly what `POST /price` would use with `lastSeasonYear = y − 1`,
+`targetSeasonYear = y`), then scored against the realised season `y`:
+
+```java
+BacktestResult r = WalkForwardBacktest.run(call, temps, 1991, 2001, 2024,
+    OuSettings.withDefaultPaths(42L)); // or null to skip OU; target y uses seed 42 + y
+MethodSummary s = r.summaries().get(Method.OU);
+s.payoffBiasGbp(); s.coverage90(); s.meanCrpsHddDegC();
+s.pairedCrpsDiffHddDegC(); s.pairedCrpsDiffStdErrorHddDegC(); // vs DETRENDED_NORMAL
+```
+
+Each target holds every method's forecast (expected payoff, index mean, sd, 5% and 95%
+quantiles) and its scores: whether the realised index fell inside the 5–95% range, and the
+CRPS (continuous ranked probability score, in °C·day; lower is better). The CRPS is the closed form for
+the two normal methods, and the empirical-distribution form for burn (the training indices) and
+OU (the simulated paths). The summary gives payoff and index bias with standard errors, payoff
+RMSE, 90% coverage, mean CRPS, and the mean paired CRPS difference against `DETRENDED_NORMAL`
+(positive = worse) with its standard error.
+
+To print the London tables (Jan call K 400 and Nov–Mar call K 1800, tick £20, 1 dp, training
+from 1991, OU 20,000 paths, seed 42; about 25 s): `cd pricer && ./gradlew runLondonBacktest`.
+It reads `data/pricer/london.parquet`; the runner sits in the test source set and is not run
+by `./gradlew test`.
+
+How to read a backtest:
+- About 24 targets is a small sample, and the training windows overlap, so consecutive targets
+  share most of their data. Treat a difference below about two standard errors as inconclusive;
+  the standard errors also ignore that dependence.
+- A realised payoff is one draw: a large payoff RMSE is expected for an option, and the bias
+  is the number to watch.
+- 90% is the right yardstick only for OU, whose spread is fitted on about 10⁴ days. A
+  method estimated from n seasons covers less even when it is correctly specified: a type-7
+  5–95% range of n past values covers on average 0.9·(n − 1)/(n + 1) (0.74 at n = 10, 0.85 at
+  n = 33; about 0.81 over a 2001–2024 walk from 1991), the plug-in normal μ ± 1.645σ̂ about
+  0.87 and the detrended normal about 0.84.
+- With 24 targets, a coverage has a standard deviation of about 0.06 (√(0.9·0.1/24)). For a
+  calibrated 90% method, 18/24 (0.75) or fewer happens with probability about 0.03, and 20/24
+  (0.83) or fewer about 0.21; the overlapping windows make both more likely.
+- The burn CRPS treats the 10–33 training seasons as the whole forecast distribution, which
+  penalises its short tails; that is part of what is being tested.
+- The OU findings in PROGRESS came from looking at London 1991–2023, so a backtest on the same
+  years is not an independent test of a fix chosen afterwards.
+
 ## REST price endpoint (spec 006)
 A local HTTP server (Spring Boot) prices a contract with every method in one call. It binds to
 `127.0.0.1:8080` only.

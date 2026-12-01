@@ -44,6 +44,17 @@ tasks.named<org.springframework.boot.gradle.tasks.run.BootRun>("bootRun") {
     workingDir = rootDir.parentFile
 }
 
+// Spec 008: print the walk-forward backtest on the published London file. The runner lives in the
+// test source set so the main jar stays API-only; it reads data/ from the repo root, like bootRun.
+tasks.register<JavaExec>("runLondonBacktest") {
+    group = "verification"
+    description = "Runs the spec 008 walk-forward backtest on data/pricer/london.parquet."
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass = "com.weatherderivatives.pricer.backtest.LondonBacktestRunner"
+    workingDir = rootDir.parentFile
+    jvmArgs("-Dstdout.encoding=UTF-8")
+}
+
 spotless {
     lineEndings = com.diffplug.spotless.LineEnding.UNIX
     java {
