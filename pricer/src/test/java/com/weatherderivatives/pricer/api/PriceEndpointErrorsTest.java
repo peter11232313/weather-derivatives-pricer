@@ -17,7 +17,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import com.weatherderivatives.pricer.data.ParquetFixtures;
 import com.weatherderivatives.pricer.domain.index.DailyTemp;
-import com.weatherderivatives.pricer.model.DetrendedBurnAnalysis;
+import com.weatherderivatives.pricer.domain.pricing.DetrendedBurnAnalysis;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;

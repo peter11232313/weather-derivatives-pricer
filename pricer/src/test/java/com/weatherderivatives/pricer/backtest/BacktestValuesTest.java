@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.weatherderivatives.pricer.model.OuSimulation;
+import com.weatherderivatives.pricer.domain.pricing.OuSimulation;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;

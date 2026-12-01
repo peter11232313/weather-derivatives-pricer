@@ -8,10 +8,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import com.weatherderivatives.pricer.data.ParquetFixtures;
 import com.weatherderivatives.pricer.domain.index.DailyTemp;
-import com.weatherderivatives.pricer.model.BurnResult;
-import com.weatherderivatives.pricer.model.IndexDistributionResult;
-import com.weatherderivatives.pricer.model.SeasonOutcome;
-import com.weatherderivatives.pricer.model.SeasonTrend;
+import com.weatherderivatives.pricer.domain.pricing.BurnResult;
+import com.weatherderivatives.pricer.domain.pricing.IndexDistributionResult;
+import com.weatherderivatives.pricer.domain.pricing.SeasonOutcome;
+import com.weatherderivatives.pricer.domain.pricing.SeasonTrend;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.LocalDate;

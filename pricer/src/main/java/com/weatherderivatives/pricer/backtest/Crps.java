@@ -1,6 +1,6 @@
 package com.weatherderivatives.pricer.backtest;
 
-import com.weatherderivatives.pricer.model.NormalDistribution;
+import com.weatherderivatives.pricer.domain.pricing.NormalDistribution;
 import java.util.Arrays;
 
 /**

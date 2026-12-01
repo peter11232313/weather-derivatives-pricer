@@ -1,6 +1,6 @@
 package com.weatherderivatives.pricer.backtest;
 
-import com.weatherderivatives.pricer.model.OuSimulation;
+import com.weatherderivatives.pricer.domain.pricing.OuSimulation;
 
 /**
  * Monte Carlo settings for the OU method of a backtest. Target season {@code y} uses the seed
