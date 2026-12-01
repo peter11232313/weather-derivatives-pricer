@@ -3,7 +3,7 @@ package com.weatherderivatives.pricer.backtest;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.weatherderivatives.pricer.index.DailyTemps;
+import com.weatherderivatives.pricer.domain.index.DailyTemps;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 

@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.weatherderivatives.pricer.index.DailyTemp;
-import com.weatherderivatives.pricer.index.DailyTemps;
+import com.weatherderivatives.pricer.domain.index.DailyTemp;
+import com.weatherderivatives.pricer.domain.index.DailyTemps;
 import java.time.LocalDate;
 import java.time.Month;
 import java.time.temporal.ChronoUnit;

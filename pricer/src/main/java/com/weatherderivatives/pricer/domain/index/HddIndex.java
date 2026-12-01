@@ -1,5 +1,6 @@
-package com.weatherderivatives.pricer.index;
+package com.weatherderivatives.pricer.domain.index;
 
+import com.weatherderivatives.pricer.domain.exception.TemperatureDataException;
 import java.time.LocalDate;
 import java.util.Objects;
 

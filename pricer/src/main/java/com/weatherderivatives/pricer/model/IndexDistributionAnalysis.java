@@ -1,7 +1,7 @@
 package com.weatherderivatives.pricer.model;
 
 import com.weatherderivatives.pricer.contract.HddContract;
-import com.weatherderivatives.pricer.index.DailyTemps;
+import com.weatherderivatives.pricer.domain.index.DailyTemps;
 import java.util.List;
 import java.util.Objects;
 
@@ -41,8 +41,8 @@ public final class IndexDistributionAnalysis {
    * @throws NullPointerException if {@code contract} or {@code temps} is null
    * @throws IllegalArgumentException if {@code firstSeasonYear > lastSeasonYear} or fewer than
    *     {@value #MIN_SEASONS} seasons are requested (checked before any data is read)
-   * @throws com.weatherderivatives.pricer.index.TemperatureDataException if a season's accrual
-   *     period has a missing day (names the season and the date)
+   * @throws com.weatherderivatives.pricer.domain.exception.TemperatureDataException if a season's
+   *     accrual period has a missing day (names the season and the date)
    */
   public static IndexDistributionResult run(
       HddContract contract, DailyTemps temps, int firstSeasonYear, int lastSeasonYear) {
@@ -72,8 +72,8 @@ public final class IndexDistributionAnalysis {
    * @throws NullPointerException if {@code contract} or {@code temps} is null
    * @throws IllegalArgumentException if {@code firstSeasonYear > lastSeasonYear} or fewer than
    *     {@value #MIN_DETRENDED_SEASONS} seasons are requested (checked before any data is read)
-   * @throws com.weatherderivatives.pricer.index.TemperatureDataException if a season's accrual
-   *     period has a missing day (names the season and the date)
+   * @throws com.weatherderivatives.pricer.domain.exception.TemperatureDataException if a season's
+   *     accrual period has a missing day (names the season and the date)
    */
   public static IndexDistributionResult runDetrended(
       HddContract contract,

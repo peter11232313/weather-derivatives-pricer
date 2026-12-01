@@ -1,6 +1,6 @@
 package com.weatherderivatives.pricer.contract;
 
-import com.weatherderivatives.pricer.index.HddIndex;
+import com.weatherderivatives.pricer.domain.index.HddIndex;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;

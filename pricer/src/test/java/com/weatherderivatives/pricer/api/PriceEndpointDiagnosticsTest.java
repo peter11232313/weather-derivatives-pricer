@@ -17,9 +17,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.weatherderivatives.pricer.contract.ContractType;
 import com.weatherderivatives.pricer.contract.HddContract;
-import com.weatherderivatives.pricer.index.DailyTemp;
-import com.weatherderivatives.pricer.index.DailyTemps;
-import com.weatherderivatives.pricer.index.HddIndex;
+import com.weatherderivatives.pricer.domain.index.DailyTemp;
+import com.weatherderivatives.pricer.domain.index.DailyTemps;
+import com.weatherderivatives.pricer.domain.index.HddIndex;
 import com.weatherderivatives.pricer.model.DetrendedBurnAnalysis;
 import com.weatherderivatives.pricer.model.DetrendedBurnResult;
 import com.weatherderivatives.pricer.model.IndexDistributionAnalysis;

@@ -3,7 +3,7 @@ package com.weatherderivatives.pricer.model;
 import com.weatherderivatives.pricer.contract.HddContract;
 import com.weatherderivatives.pricer.contract.HddPayoff;
 import com.weatherderivatives.pricer.contract.SettlementIndex;
-import com.weatherderivatives.pricer.index.DailyTemp;
+import com.weatherderivatives.pricer.domain.index.DailyTemp;
 import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;

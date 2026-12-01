@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.weatherderivatives.pricer.index.HddIndex;
+import com.weatherderivatives.pricer.domain.index.HddIndex;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.OptionalDouble;

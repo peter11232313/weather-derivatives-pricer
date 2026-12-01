@@ -1,7 +1,7 @@
 package com.weatherderivatives.pricer.model;
 
-import com.weatherderivatives.pricer.index.DailyTemp;
-import com.weatherderivatives.pricer.index.DailyTemps;
+import com.weatherderivatives.pricer.domain.index.DailyTemp;
+import com.weatherderivatives.pricer.domain.index.DailyTemps;
 import java.time.LocalDate;
 import java.time.Month;
 import java.util.ArrayList;

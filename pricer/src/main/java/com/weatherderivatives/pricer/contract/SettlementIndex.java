@@ -1,8 +1,8 @@
 package com.weatherderivatives.pricer.contract;
 
-import com.weatherderivatives.pricer.index.DailyTemp;
-import com.weatherderivatives.pricer.index.DailyTemps;
-import com.weatherderivatives.pricer.index.HddIndex;
+import com.weatherderivatives.pricer.domain.index.DailyTemp;
+import com.weatherderivatives.pricer.domain.index.DailyTemps;
+import com.weatherderivatives.pricer.domain.index.HddIndex;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -37,8 +37,8 @@ public final class SettlementIndex {
    * @param temps daily temperatures covering the accrual period
    * @return the index in °C·day
    * @throws NullPointerException if an argument is null
-   * @throws com.weatherderivatives.pricer.index.TemperatureDataException if a day in the accrual
-   *     period is missing (names the date)
+   * @throws com.weatherderivatives.pricer.domain.exception.TemperatureDataException if a day in the
+   *     accrual period is missing (names the date)
    */
   public static double indexHddDegC(HddContract contract, DailyTemps temps) {
     Objects.requireNonNull(contract, "contract");

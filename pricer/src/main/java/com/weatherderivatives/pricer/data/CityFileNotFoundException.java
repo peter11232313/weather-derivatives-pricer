@@ -1,6 +1,6 @@
 package com.weatherderivatives.pricer.data;
 
-import com.weatherderivatives.pricer.index.TemperatureDataException;
+import com.weatherderivatives.pricer.domain.exception.TemperatureDataException;
 
 /**
  * A city's temperature file does not exist. A subclass of {@link TemperatureDataException} so

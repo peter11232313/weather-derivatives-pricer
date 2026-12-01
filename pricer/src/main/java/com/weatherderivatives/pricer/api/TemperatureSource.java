@@ -1,6 +1,6 @@
 package com.weatherderivatives.pricer.api;
 
-import com.weatherderivatives.pricer.index.DailyTemps;
+import com.weatherderivatives.pricer.domain.index.DailyTemps;
 
 /** Loads a city's daily temperatures; the API's only route to data (replaceable in tests). */
 @FunctionalInterface

@@ -1,8 +1,8 @@
 package com.weatherderivatives.pricer.data;
 
-import com.weatherderivatives.pricer.index.DailyTemp;
-import com.weatherderivatives.pricer.index.DailyTemps;
-import com.weatherderivatives.pricer.index.TemperatureDataException;
+import com.weatherderivatives.pricer.domain.exception.TemperatureDataException;
+import com.weatherderivatives.pricer.domain.index.DailyTemp;
+import com.weatherderivatives.pricer.domain.index.DailyTemps;
 import dev.hardwood.InputFile;
 import dev.hardwood.metadata.LogicalType;
 import dev.hardwood.metadata.PhysicalType;

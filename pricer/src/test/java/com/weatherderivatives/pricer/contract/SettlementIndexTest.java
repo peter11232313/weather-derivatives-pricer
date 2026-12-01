@@ -4,10 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.weatherderivatives.pricer.index.DailyTemp;
-import com.weatherderivatives.pricer.index.DailyTemps;
-import com.weatherderivatives.pricer.index.HddIndex;
-import com.weatherderivatives.pricer.index.TemperatureDataException;
+import com.weatherderivatives.pricer.domain.exception.TemperatureDataException;
+import com.weatherderivatives.pricer.domain.index.DailyTemp;
+import com.weatherderivatives.pricer.domain.index.DailyTemps;
+import com.weatherderivatives.pricer.domain.index.HddIndex;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;

@@ -1,4 +1,4 @@
-package com.weatherderivatives.pricer.index;
+package com.weatherderivatives.pricer.domain.exception;
 
 /**
  * Thrown when temperature input data is missing, malformed or inconsistent.

@@ -6,9 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.weatherderivatives.pricer.data.ParquetFixtures.Row;
-import com.weatherderivatives.pricer.index.DailyTemp;
-import com.weatherderivatives.pricer.index.DailyTemps;
-import com.weatherderivatives.pricer.index.TemperatureDataException;
+import com.weatherderivatives.pricer.domain.exception.TemperatureDataException;
+import com.weatherderivatives.pricer.domain.index.DailyTemp;
+import com.weatherderivatives.pricer.domain.index.DailyTemps;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.HashMap;
