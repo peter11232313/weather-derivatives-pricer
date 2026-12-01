@@ -18,7 +18,7 @@ Formatting is google-java-format via Spotless (`./gradlew spotlessApply`); don't
 ## Errors
 - Bad input → `IllegalArgumentException`. Bad data → `TemperatureDataException`, naming the
   season, date or column. Never catch and ignore; never return NaN in place of an error.
-- The library knows nothing about HTTP status codes; mapping happens only in `api` (see below).
+- The library knows nothing about HTTP status codes; mapping happens only in the web adapter (today `api`; see below).
 
 ## Docs
 - Every public type, constructor and method has Javadoc, including Spring-created classes
@@ -45,7 +45,7 @@ Formatting is google-java-format via Spotless (`./gradlew spotlessApply`); don't
   result to a DTO. Application services orchestrate domain calls and outbound ports, take and
   return no DTOs, and contain no pricing maths (from spec 009b; until then `PriceService` maps
   DTOs ↔ library calls).
-- Request and response bodies are DTO records in `api`. Never expose library types directly as
+- Request and response bodies are DTO records in the web adapter (today `api`). Never expose library types directly as
   JSON (field names would change with library refactors).
 - Configuration is a `@ConfigurationProperties` record with `@DefaultValue`, not `@Value`.
   Document every property in `application.properties`.

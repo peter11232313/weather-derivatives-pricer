@@ -26,9 +26,10 @@ A study of `main` at `0161268` found:
      (DEVELOPMENT-LOG 5o.3).
   6. `OuVarianceRatio`, a domain calculation, sits in `api` (DM2).
   7. `PriceService` takes `PricerProperties`, a Spring configuration record (C2).
-  8. `ParquetTemperatureLoader` does not implement the port; a lambda in `TemperatureSourceConfig`
-     wraps it (OUT1, C1).
-  9. `CityNotFoundException` and `InvalidRequestException` are thrown by the core but live in `api`.
+  8. There is no dedicated adapter class: `ParquetTemperatureLoader` does not implement the port,
+     and a lambda in `TemperatureSourceConfig` wraps it (C1, D6).
+  9. `CityNotFoundException` and `InvalidRequestException` are thrown by `PriceService` (the future
+     application service) but live in `api`.
      There is no common exception base (E1, DM7).
   10. No Bean Validation (IN3).
   11. Error bodies are `{error, message}`, not `ProblemDetail` (E3).
@@ -51,7 +52,7 @@ Adopt `docs/architecture.md` for all Java code in `pricer/`, with the deviations
 | `application.port.out` | `LoadTemperaturesPort` (today's `TemperatureSource`); the settlement-currency lookup |
 | `application.service` | `PriceContractService` |
 | `adapter.in.web` | controller, request/response records, `ApiError`, `ApiExceptionHandler`, web mapper, `StrictJsonConfig` |
-| `adapter.out.file` | the Parquet adapter implementing `LoadTemperaturesPort`; `ParquetTemperatureLoader` |
+| `adapter.out.file` | the Parquet adapter implementing `LoadTemperaturesPort`; `ParquetTemperatureLoader`; `CityFileNotFoundException`, which stays inside the adapter (translated to the domain `CityNotFoundException` in 009b) |
 | `config` | `PricerProperties`, bean wiring |
 
 **Deviations from `docs/architecture.md`:**

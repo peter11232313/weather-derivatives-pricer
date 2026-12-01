@@ -310,7 +310,6 @@ class HexagonalArchitectureTest {
                     "jakarta.validation..", "com.fasterxml.jackson..",
                     "tools.jackson..");                 // Jackson 3 (Spring Boot 4)
 
-    @ArchTest
     // Allowed exceptions: @Service/@Component and @Transactional only.
     // Static imports: JavaClass.Predicates.resideInAnyPackage, DescribedPredicate.not.
     @ArchTest
@@ -331,6 +330,11 @@ class HexagonalArchitectureTest {
             .should().callMethod(java.time.LocalDate.class, "now")
             .orShould().callMethod(java.time.LocalDateTime.class, "now")
             .orShould().callMethod(java.time.Instant.class, "now")
+            .orShould().callMethod(java.time.ZonedDateTime.class, "now")
+            .orShould().callMethod(java.time.OffsetDateTime.class, "now")
+            .orShould().callMethod(java.time.Clock.class, "systemUTC")
+            .orShould().callMethod(java.time.Clock.class, "systemDefaultZone")
+            .orShould().callMethod(System.class, "currentTimeMillis")
             .orShould().callMethod(java.util.UUID.class, "randomUUID")
             .orShould().callMethod(Math.class, "random")
             .orShould().callConstructor(java.util.Random.class);
