@@ -1,4 +1,4 @@
-package com.weatherderivatives.pricer.data;
+package com.weatherderivatives.pricer.adapter.out.file;
 
 import com.weatherderivatives.pricer.domain.exception.TemperatureDataException;
 import com.weatherderivatives.pricer.domain.index.DailyTemp;

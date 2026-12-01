@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
-import com.weatherderivatives.pricer.data.ParquetFixtures;
+import com.weatherderivatives.pricer.adapter.out.file.ParquetFixtures;
 import com.weatherderivatives.pricer.domain.index.DailyTemp;
 import com.weatherderivatives.pricer.domain.pricing.BurnResult;
 import com.weatherderivatives.pricer.domain.pricing.IndexDistributionResult;

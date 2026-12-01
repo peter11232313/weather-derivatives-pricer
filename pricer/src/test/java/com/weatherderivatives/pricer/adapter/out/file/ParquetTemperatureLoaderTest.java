@@ -1,11 +1,11 @@
-package com.weatherderivatives.pricer.data;
+package com.weatherderivatives.pricer.adapter.out.file;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.weatherderivatives.pricer.data.ParquetFixtures.Row;
+import com.weatherderivatives.pricer.adapter.out.file.ParquetFixtures.Row;
 import com.weatherderivatives.pricer.domain.exception.TemperatureDataException;
 import com.weatherderivatives.pricer.domain.index.DailyTemp;
 import com.weatherderivatives.pricer.domain.index.DailyTemps;

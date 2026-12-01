@@ -1,6 +1,6 @@
 package com.weatherderivatives.pricer.api;
 
-import com.weatherderivatives.pricer.data.ParquetTemperatureLoader;
+import com.weatherderivatives.pricer.adapter.out.file.ParquetTemperatureLoader;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 

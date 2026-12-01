@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
-import com.weatherderivatives.pricer.data.ParquetFixtures;
+import com.weatherderivatives.pricer.adapter.out.file.ParquetFixtures;
 import com.weatherderivatives.pricer.domain.index.DailyTemp;
 import com.weatherderivatives.pricer.domain.pricing.DetrendedBurnAnalysis;
 import java.nio.charset.StandardCharsets;

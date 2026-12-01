@@ -1,6 +1,6 @@
 package com.weatherderivatives.pricer.domain.backtest;
 
-import com.weatherderivatives.pricer.data.ParquetTemperatureLoader;
+import com.weatherderivatives.pricer.adapter.out.file.ParquetTemperatureLoader;
 import com.weatherderivatives.pricer.domain.contract.ContractType;
 import com.weatherderivatives.pricer.domain.contract.HddContract;
 import com.weatherderivatives.pricer.domain.index.DailyTemps;

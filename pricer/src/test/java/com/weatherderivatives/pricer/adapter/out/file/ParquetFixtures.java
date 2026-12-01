@@ -1,4 +1,4 @@
-package com.weatherderivatives.pricer.data;
+package com.weatherderivatives.pricer.adapter.out.file;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
