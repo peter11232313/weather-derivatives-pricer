@@ -6,6 +6,7 @@ duckdb = "2.0.0.1"
 hardwood = "1.0.1.Final"
 snappy = "1.1.10.12"
 springBoot = "4.1.3"
+archunit = "1.5.1"
 
 [libraries]
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
@@ -22,6 +23,9 @@ duckdb-jdbc = { module = "org.duckdb:duckdb_jdbc", version.ref = "duckdb" }
 spring-boot-bom = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "springBoot" }
 spring-boot-starter-webmvc = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
 spring-boot-starter-webmvc-test = { module = "org.springframework.boot:spring-boot-starter-webmvc-test" }
+# Test only: checks the hexagonal dependency rules (spec 009a, ADR 0006). The core library, run
+# from plain JUnit tests, so no second test engine has to match the JUnit Platform version.
+archunit = { module = "com.tngtech.archunit:archunit", version.ref = "archunit" }
 
 [plugins]
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
