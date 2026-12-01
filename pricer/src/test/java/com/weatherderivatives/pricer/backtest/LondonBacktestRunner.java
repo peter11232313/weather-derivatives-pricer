@@ -1,8 +1,8 @@
 package com.weatherderivatives.pricer.backtest;
 
-import com.weatherderivatives.pricer.contract.ContractType;
-import com.weatherderivatives.pricer.contract.HddContract;
 import com.weatherderivatives.pricer.data.ParquetTemperatureLoader;
+import com.weatherderivatives.pricer.domain.contract.ContractType;
+import com.weatherderivatives.pricer.domain.contract.HddContract;
 import com.weatherderivatives.pricer.domain.index.DailyTemps;
 import java.nio.file.Path;
 import java.time.YearMonth;

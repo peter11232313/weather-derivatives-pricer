@@ -15,8 +15,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.weatherderivatives.pricer.contract.ContractType;
-import com.weatherderivatives.pricer.contract.HddContract;
+import com.weatherderivatives.pricer.domain.contract.ContractType;
+import com.weatherderivatives.pricer.domain.contract.HddContract;
 import com.weatherderivatives.pricer.domain.index.DailyTemp;
 import com.weatherderivatives.pricer.domain.index.DailyTemps;
 import com.weatherderivatives.pricer.domain.index.HddIndex;

@@ -1,4 +1,4 @@
-package com.weatherderivatives.pricer.contract;
+package com.weatherderivatives.pricer.domain.contract;
 
 import java.util.Objects;
 

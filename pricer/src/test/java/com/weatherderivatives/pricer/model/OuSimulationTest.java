@@ -5,10 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.weatherderivatives.pricer.contract.ContractType;
-import com.weatherderivatives.pricer.contract.HddContract;
-import com.weatherderivatives.pricer.contract.HddPayoff;
-import com.weatherderivatives.pricer.contract.SettlementIndex;
+import com.weatherderivatives.pricer.domain.contract.ContractType;
+import com.weatherderivatives.pricer.domain.contract.HddContract;
+import com.weatherderivatives.pricer.domain.contract.HddPayoff;
+import com.weatherderivatives.pricer.domain.contract.SettlementIndex;
 import com.weatherderivatives.pricer.domain.index.DailyTemp;
 import com.weatherderivatives.pricer.domain.index.DailyTemps;
 import java.time.LocalDate;

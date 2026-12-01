@@ -1,8 +1,8 @@
 package com.weatherderivatives.pricer.model;
 
-import com.weatherderivatives.pricer.contract.HddContract;
-import com.weatherderivatives.pricer.contract.HddPayoff;
-import com.weatherderivatives.pricer.contract.SettlementIndex;
+import com.weatherderivatives.pricer.domain.contract.HddContract;
+import com.weatherderivatives.pricer.domain.contract.HddPayoff;
+import com.weatherderivatives.pricer.domain.contract.SettlementIndex;
 import com.weatherderivatives.pricer.domain.exception.TemperatureDataException;
 import com.weatherderivatives.pricer.domain.index.DailyTemp;
 import com.weatherderivatives.pricer.domain.index.DailyTemps;

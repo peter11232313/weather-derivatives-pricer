@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.weatherderivatives.pricer.contract.ContractType;
-import com.weatherderivatives.pricer.contract.HddContract;
+import com.weatherderivatives.pricer.domain.contract.ContractType;
+import com.weatherderivatives.pricer.domain.contract.HddContract;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;

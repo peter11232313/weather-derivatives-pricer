@@ -1,6 +1,6 @@
 package com.weatherderivatives.pricer.model;
 
-import com.weatherderivatives.pricer.contract.HddContract;
+import com.weatherderivatives.pricer.domain.contract.HddContract;
 import com.weatherderivatives.pricer.domain.index.DailyTemps;
 import java.util.List;
 import java.util.Objects;

@@ -1,6 +1,6 @@
 package com.weatherderivatives.pricer.api;
 
-import com.weatherderivatives.pricer.contract.ContractType;
+import com.weatherderivatives.pricer.domain.contract.ContractType;
 import java.time.YearMonth;
 
 /**

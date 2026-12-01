@@ -1,6 +1,6 @@
 package com.weatherderivatives.pricer.backtest;
 
-import com.weatherderivatives.pricer.contract.HddContract;
+import com.weatherderivatives.pricer.domain.contract.HddContract;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;

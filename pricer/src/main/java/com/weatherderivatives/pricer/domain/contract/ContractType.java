@@ -1,4 +1,4 @@
-package com.weatherderivatives.pricer.contract;
+package com.weatherderivatives.pricer.domain.contract;
 
 /** The payoff shape of an HDD contract, seen from the long (buying) side. */
 public enum ContractType {

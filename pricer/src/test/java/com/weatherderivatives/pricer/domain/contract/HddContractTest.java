@@ -1,4 +1,4 @@
-package com.weatherderivatives.pricer.contract;
+package com.weatherderivatives.pricer.domain.contract;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
