@@ -15,7 +15,9 @@ import com.weatherderivatives.pricer.domain.pricing.DetrendedBurnAnalysis;
 import com.weatherderivatives.pricer.domain.pricing.DetrendedBurnResult;
 import com.weatherderivatives.pricer.domain.pricing.IndexDistributionAnalysis;
 import com.weatherderivatives.pricer.domain.pricing.IndexDistributionResult;
+import com.weatherderivatives.pricer.domain.pricing.LookAheadGuard;
 import com.weatherderivatives.pricer.domain.pricing.OuFitDiagnostics;
+import com.weatherderivatives.pricer.domain.pricing.OuFitWindow;
 import com.weatherderivatives.pricer.domain.pricing.OuModel;
 import com.weatherderivatives.pricer.domain.pricing.OuModelFit;
 import com.weatherderivatives.pricer.domain.pricing.OuSimulation;
@@ -24,7 +26,6 @@ import com.weatherderivatives.pricer.domain.pricing.OuVarianceRatio;
 import com.weatherderivatives.pricer.domain.pricing.SeasonOutcome;
 import com.weatherderivatives.pricer.domain.pricing.SeasonTrend;
 import java.time.DateTimeException;
-import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
@@ -86,7 +87,12 @@ public class PriceService {
     HddContract contract = contract(request);
     int first = required(request.firstSeasonYear(), "firstSeasonYear");
     int last = required(request.lastSeasonYear(), "lastSeasonYear");
-    rejectLookAhead(request.targetSeasonYear(), first, last);
+    LookAheadGuard.reject(
+        request.targetSeasonYear() == null
+            ? OptionalInt.empty()
+            : OptionalInt.of(request.targetSeasonYear()),
+        first,
+        last);
     rejectInvalidOu(request, first, last);
     String currency = settlementCurrency(request.city());
     DailyTemps temps = load(request.city());
@@ -133,18 +139,10 @@ public class PriceService {
       OuRequest settings,
       double historicalSdIndexHddDegC) {
     // first, last and target already passed the library runs above, so these dates exist
-    LocalDate calendarFirstDay = LocalDate.of(first, 1, 1);
-    LocalDate fitLastDay = LocalDate.of(last, 12, 31);
-    LocalDate targetAccrualEnd = contract.forSeason(target).accrualEndInclusive();
-    // After a trim the fit holds Apr-Dec of `first` once more than Jan-Mar; the harmonics are
-    // fitted jointly with the trend, so the effect on the trend is second-order.
-    LocalDate fitFirstDay =
-        target < first && !targetAccrualEnd.isBefore(calendarFirstDay)
-            ? targetAccrualEnd.plusDays(1)
-            : calendarFirstDay;
+    OuFitWindow window = OuFitWindow.of(contract, first, last, target);
     OuModel model;
     try {
-      model = OuModelFit.fit(temps, fitFirstDay, fitLastDay);
+      model = OuModelFit.fit(temps, window.firstDay(), window.lastDay());
     } catch (IllegalArgumentException e) {
       throw new TemperatureDataException(e.getMessage(), e);
     }
@@ -183,37 +181,6 @@ public class PriceService {
         modelDto,
         ratio,
         OuVarianceRatio.withinBand(ratio));
-  }
-
-  /**
-   * Rejects a target season inside the season window: it would feed both the trend fit and the
-   * burn, so its own outcome would enter its price (spec 006 amendment A). A target after the
-   * window is a walk-forward price; one before it is allowed but is a hindcast (the trend is fitted
-   * on later seasons); with {@code first > last} the window is empty and the library reports the
-   * range.
-   */
-  private static void rejectLookAhead(Integer targetSeasonYear, int first, int last) {
-    if (targetSeasonYear == null) {
-      return;
-    }
-    int target = targetSeasonYear;
-    if (first <= target && target <= last) {
-      throw new InvalidRequestException(
-          "targetSeasonYear "
-              + target
-              + " is inside the season window firstSeasonYear..lastSeasonYear ("
-              + first
-              + ".."
-              + last
-              + "): look-ahead (the priced season would feed its own price); for a walk-forward"
-              + " back-test use a year after "
-              + last
-              + " (e.g. "
-              + (last + 1L)
-              + "); a year before "
-              + first
-              + " is allowed but is a hindcast fitted on later seasons");
-    }
   }
 
   /**
