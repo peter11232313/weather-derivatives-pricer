@@ -195,6 +195,19 @@ final class ApiTestSupport {
     return postPrice(mvc, toJson(request));
   }
 
+  /** Posts {@code body} to {@code POST /backtest} (spec 006 amendment E). */
+  static MockHttpServletResponse postBacktest(MockMvc mvc, String body) throws Exception {
+    return mvc.perform(post("/backtest").contentType(MediaType.APPLICATION_JSON).content(body))
+        .andReturn()
+        .getResponse();
+  }
+
+  /** Posts {@code request} as JSON to {@code POST /backtest} (spec 006 amendment E). */
+  static MockHttpServletResponse postBacktest(MockMvc mvc, Map<String, Object> request)
+      throws Exception {
+    return postBacktest(mvc, toJson(request));
+  }
+
   static String body(MockHttpServletResponse response) throws Exception {
     return response.getContentAsString(StandardCharsets.UTF_8);
   }
