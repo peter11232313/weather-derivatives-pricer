@@ -49,7 +49,7 @@ Adopt `docs/architecture.md` for all Java code in `pricer/`, with the deviations
 | root | `PricerApplication` only; component scan must cover every package |
 | `domain.index` | `DailyTemp`, `DailyTemps`, `HddIndex` |
 | `domain.contract` | `ContractType`, `HddContract`, `HddPayoff`, `SettlementIndex` |
-| `domain.pricing` | today's `model`, plus `OuVarianceRatio` and a new `OuFitWindow` |
+| `domain.pricing` | today's `model`, plus `OuVarianceRatio` and the new `OuFitWindow` and `LookAheadGuard` |
 | `domain.backtest` | today's `backtest` |
 | `domain.exception` | the abstract `PricerException` base; `TemperatureDataException`, `CityNotFoundException`, `InvalidRequestException` (names kept, spec 009b) |
 | `application.port.in` | `PriceContractUseCase` (also holds the OU API limits, so the web adapter can read them under D4), `PriceContractCommand`, `PriceContractResult` |

@@ -115,7 +115,9 @@ public final class PriceContractService implements PriceContractUseCase {
       int target,
       OuOptions options,
       double historicalSdIndexHddDegC) {
-    // first, last and target already passed the library runs above, so these dates exist
+    // first, last and target already passed the library runs above, so these dates exist and
+    // first <= last; a trimmed start is at most first-12-01 (a season starts in its season year
+    // and spans at most 12 months), so OuFitWindow.of cannot throw here (quant review, 009b).
     OuFitWindow window = OuFitWindow.of(contract, first, last, target);
     OuModel model;
     try {

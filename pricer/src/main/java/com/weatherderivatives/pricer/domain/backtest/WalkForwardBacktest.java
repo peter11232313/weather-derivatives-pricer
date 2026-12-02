@@ -202,6 +202,8 @@ public final class WalkForwardBacktest {
 
   private static Forecast ou(
       HddContract contract, DailyTemps temps, int first, int y, OuSettings ou, double realised) {
+    // y - 1 >= first + MIN_TRAINING_SEASONS - 1 and y > y - 1, so the window is non-empty and
+    // untrimmed: first-01-01..(y-1)-12-31.
     OuFitWindow window = OuFitWindow.of(contract, first, y - 1, y);
     LocalDate fitFirstDay = window.firstDay();
     LocalDate fitLastDay = window.lastDay();

@@ -43,8 +43,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
- * Architecture rules A1–A5 of spec 009a, checked on the production classes, and shown to be
- * non-vacuous on deliberately breaking fixtures in {@code com.weatherderivatives.archfixture}.
+ * Architecture rules A1–A10 of specs 009a and 009b, checked on the production classes, and shown to
+ * be non-vacuous on deliberately breaking fixtures in {@code com.weatherderivatives.archfixture}.
  */
 class ArchitectureTest {
 
