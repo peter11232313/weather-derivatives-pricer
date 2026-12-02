@@ -2,6 +2,8 @@ package com.weatherderivatives.pricer.adapter.in.web;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.weatherderivatives.pricer.application.port.out.TemperatureSource;
+import com.weatherderivatives.pricer.config.PricerProperties;
 import com.weatherderivatives.pricer.domain.backtest.BacktestFixtures;
 import com.weatherderivatives.pricer.domain.backtest.BacktestResult;
 import com.weatherderivatives.pricer.domain.backtest.Forecast;
@@ -19,9 +21,9 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /**
- * Spec 008 scope "the inputs match POST /price" (AC1): for each target y, {@link PriceService} with
- * {@code firstSeasonYear..y − 1}, target y and {@code ou(paths, seed + y)} gives the same numbers
- * as the backtest's forecast for y, for all five methods.
+ * Spec 008 scope "the inputs match POST /price" (AC1): for each target y, the price path ({@link
+ * ApiTestSupport#price}) with {@code firstSeasonYear..y − 1}, target y and {@code ou(paths, seed +
+ * y)} gives the same numbers as the backtest's forecast for y, for all five methods.
  */
 class PriceServiceBacktestTest {
 
@@ -61,11 +63,11 @@ class PriceServiceBacktestTest {
   void ac1_priceServiceSameWindowAndSeed_matchesBacktestForecasts(String label, HddContract c) {
     BacktestResult backtest =
         WalkForwardBacktest.run(c, TEMPS, FIRST, 2001, 2003, new OuSettings(PATHS, SEED));
-    PriceService service = new PriceService(city -> TEMPS, LONDON_GBP);
+    TemperatureSource source = city -> TEMPS;
 
     for (TargetOutcome t : backtest.targets()) {
       int y = t.seasonYear();
-      PriceResponse r = service.price(request(c, y));
+      PriceResponse r = ApiTestSupport.price(source, LONDON_GBP, request(c, y));
       String at = " for target " + y;
 
       // The burn DTOs carry no sd; the backtest's burn sd is the normal fit's (same seasons).

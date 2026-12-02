@@ -3,6 +3,16 @@
 ## Unreleased
 
 ### Changed
+- pricer (spec 009b, ADR 0006): hexagonal ports and use case. `POST /price` goes controller →
+  `PriceWebMapper` → `PriceContractUseCase` (`PriceContractService`, plain Java) → mapper; the
+  Parquet `TemperatureSource` (`ParquetTemperatureSource`) reports an invalid name or a missing
+  file as `CityNotFoundException`; `PricingConfig` wires the beans. `PriceService` and
+  `TemperatureSourceConfig` are removed. The API and the backtest share one OU fit window
+  (`OuFitWindow`). No behaviour change: 17 error and price responses byte-identical,
+  backtest tables identical. Library callers: `CityNotFoundException` and
+  `InvalidRequestException` are now in `domain.exception`, and with `TemperatureDataException`
+  extend the new abstract `PricerException`; `TemperatureSource` is in `application.port.out`,
+  `PricerProperties` in `config`.
 - pricer (spec 009a, ADR 0006): packages follow the hexagonal layout. `index`, `contract`,
   `model` and `backtest` are now `domain.index`, `domain.contract`, `domain.pricing` and
   `domain.backtest`; `TemperatureDataException` is in `domain.exception`; `data` is
@@ -11,6 +21,10 @@
   identical output. Library callers update their imports.
 
 ### Added
+- pricer (spec 009b): `OuFitWindow` and `LookAheadGuard` (domain), the public `OuVarianceRatio`,
+  and `ArchitectureTest` rules A6–A10 (framework-free and inward-only application layer;
+  controllers use inbound ports only; inbound adapters never use outbound ones; adapters never
+  use `config`), each tested on a breaking fixture. No new dependency.
 - pricer (spec 009a): `ArchitectureTest` checks a framework-free domain, inward-only domain
   dependencies, no hidden clock or randomness in the domain, no package cycles, and no
   `adapter.out` → `adapter.in` dependency; each rule is also tested on a breaking fixture.

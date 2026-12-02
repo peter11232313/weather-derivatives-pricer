@@ -7,6 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.weatherderivatives.pricer.adapter.out.file.ParquetFixtures;
+import com.weatherderivatives.pricer.application.port.out.TemperatureSource;
+import com.weatherderivatives.pricer.application.service.PriceContractService;
+import com.weatherderivatives.pricer.config.PricerProperties;
 import com.weatherderivatives.pricer.domain.index.DailyTemp;
 import com.weatherderivatives.pricer.domain.pricing.BurnResult;
 import com.weatherderivatives.pricer.domain.pricing.IndexDistributionResult;
@@ -36,6 +39,17 @@ final class ApiTestSupport {
   static final JsonMapper JSON = JsonMapper.shared();
 
   private ApiTestSupport() {}
+
+  /**
+   * Prices a request without Spring along the controller's path: web mapper, use case, web mapper
+   * (spec 009b; replaces calling the removed {@code PriceService}).
+   */
+  static PriceResponse price(
+      TemperatureSource source, PricerProperties properties, PriceRequest request) {
+    PriceContractService useCase =
+        new PriceContractService(source, properties.settlementCurrency());
+    return PriceWebMapper.toResponse(useCase.price(PriceWebMapper.toCommand(request)));
+  }
 
   // ---------------------------------------------------------------------------------------------
   // Temperature fixtures (same synthetic seasons as model/IndexDistributionAnalysisTest)

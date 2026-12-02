@@ -3,7 +3,8 @@
 - Status: accepted
 - Date: 2026-12-02
 - Rules: [docs/architecture.md](../architecture.md)
-- Migration: [spec 009a](../specs/009a-hexagonal-package-moves.md) (done) and 009b
+- Migration: [spec 009a](../specs/009a-hexagonal-package-moves.md) and
+  [spec 009b](../specs/009b-hexagonal-ports-and-use-case.md), both done
 
 ## Context
 The owner wants every future change to the Spring Boot app (`pricer/`) to follow one written
@@ -35,6 +36,9 @@ A study of `main` at `0161268` found:
   11. Error bodies are `{error, message}`, not `ProblemDetail` (E3).
   12. No ArchUnit test (EN1).
 
+Status after the migration: breaches 1–9 and 12 are fixed (specs 009a, 009b); 10 and 11 remain
+as deviations 5 and 6.
+
 ## Decision
 Adopt `docs/architecture.md` for all Java code in `pricer/`, with the deviations below.
 
@@ -45,15 +49,15 @@ Adopt `docs/architecture.md` for all Java code in `pricer/`, with the deviations
 | root | `PricerApplication` only; component scan must cover every package |
 | `domain.index` | `DailyTemp`, `DailyTemps`, `HddIndex` |
 | `domain.contract` | `ContractType`, `HddContract`, `HddPayoff`, `SettlementIndex` |
-| `domain.pricing` | today's `model`, plus `OuVarianceRatio` and a new `OuFitWindow` |
+| `domain.pricing` | today's `model`, plus `OuVarianceRatio` and the new `OuFitWindow` and `LookAheadGuard` |
 | `domain.backtest` | today's `backtest` |
-| `domain.exception` | a `PricerException` base; `TemperatureDataException`, `CityNotFoundException` and the invalid-input exception |
-| `application.port.in` | `PriceContractUseCase`, its command and result records |
-| `application.port.out` | `LoadTemperaturesPort` (today's `TemperatureSource`); the settlement-currency lookup |
-| `application.service` | `PriceContractService` |
+| `domain.exception` | the abstract `PricerException` base; `TemperatureDataException`, `CityNotFoundException`, `InvalidRequestException` (names kept, spec 009b) |
+| `application.port.in` | `PriceContractUseCase` (also holds the OU API limits, so the web adapter can read them under D4), `PriceContractCommand`, `PriceContractResult` |
+| `application.port.out` | `TemperatureSource` (name kept, spec 009b). The settlement currencies reach the service as a plain map from `config` (C2), not through a port |
+| `application.service` | `PriceContractService`, plain Java, declared as a `@Bean` in `config` |
 | `adapter.in.web` | controller, request/response records, `ApiError`, `ApiExceptionHandler`, web mapper, `StrictJsonConfig` |
-| `adapter.out.file` | the Parquet adapter implementing `LoadTemperaturesPort`; `ParquetTemperatureLoader`; `CityFileNotFoundException`, which stays inside the adapter (translated to the domain `CityNotFoundException` in 009b) |
-| `config` | `PricerProperties`, bean wiring |
+| `adapter.out.file` | `ParquetTemperatureSource` implementing `TemperatureSource`; `ParquetTemperatureLoader`; `CityFileNotFoundException`, which stays inside the adapter (translated to the domain `CityNotFoundException`) |
+| `config` | `PricerProperties`, `PricingConfig` (bean wiring) |
 
 **Deviations from `docs/architecture.md`:**
 
@@ -82,7 +86,7 @@ IN6, E4 and TS3 have nothing to apply to here.
     `application` and `config` needs the logic changes of 009b; done earlier, it would add
     breaches and a web↔config cycle. So the other half of D5 (`adapter.in` → `adapter.out`,
     today breaches 1 and 8) and the `config` package also come in 009b.
-- **Spec 009b: ports and use case.**
+- **Spec 009b: ports and use case (done).**
   - Add `PriceContractUseCase`, its command and result, and a web mapper. Move the port into the
     core. The Parquet adapter implements it and translates the missing-file error (breaches 1–4,
     7, 8).
@@ -91,9 +95,13 @@ IN6, E4 and TS3 have nothing to apply to here.
   - Add the `PricerException` base (breach 9).
   - Move `PriceService` to `application.service` and the configuration classes to `config`.
   - Extend ArchUnit with D4, the other half of D5 and a framework-free application layer.
-- **Until 009b merges,** the listed breaches in existing code are known and allowed. New code
-  follows `docs/architecture.md` where the current layout allows it. A reviewer does not block a
-  change for a listed breach it did not add.
+  - **As built (owner, spec 009b):** `PriceService` was split rather than moved: request checks
+    and DTO building went to `PriceWebMapper`, the rules to `PriceContractService`, look-ahead
+    and the fit window to the domain. The names `TemperatureSource`, `CityNotFoundException` and
+    `InvalidRequestException` were kept. The service is a `@Bean`, so the application layer has
+    no Spring at all. `ArchitectureTest` A6–A10 check the application layer and the adapters.
+- **After the migration** every MUST rule holds apart from the deviations above. New code
+  follows `docs/architecture.md`; a reviewer blocks a new breach.
 
 ## Consequences
 - Each future feature has a fixed place:

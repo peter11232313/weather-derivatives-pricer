@@ -19,7 +19,7 @@ Formatting is google-java-format via Spotless (`./gradlew spotlessApply`); don't
 - Bad input → `IllegalArgumentException`. Bad data → `TemperatureDataException`, naming the
   season, date or column. Never catch and ignore; never return NaN in place of an error.
 - The library knows nothing about HTTP status codes; mapping happens only in the web adapter
-  (today `api`; see below).
+  (see below).
 
 ## Docs
 - Every public type, constructor and method has Javadoc, including Spring-created classes
@@ -36,18 +36,15 @@ Formatting is google-java-format via Spotless (`./gradlew spotlessApply`); don't
 
 ## Spring Boot (adapters and `config` only)
 - Layers, ports and dependency rules are in `docs/architecture.md`, with this project's deviations
-  in ADR 0006. Spring stays in adapters and `config`; the domain imports no Spring, and the
-  application layer only `@Service` and `@Transactional`.
-- Spring lives in `adapter.in.web` (until spec 009b moves `PriceService` to `application` and the
-  configuration classes to `config`). `domain.*` imports none (checked by `ArchitectureTest`);
-  `adapter.out.file` imports none today. `PricerApplication` sits in the root package so
-  component scanning covers every layer.
+  in ADR 0006. Spring stays in `adapter.in.web` and `config`; `domain.*` and `application.*`
+  import none (checked by `ArchitectureTest`), so application services are `@Bean`s declared in
+  `config`, not `@Service`s. `adapter.out.file` imports none today. `PricerApplication` sits in
+  the root package so component scanning covers every layer.
 - Constructor injection with `private final` fields; no `@Autowired` on fields or setters.
 - Controllers are thin: map the request to a command, call the use case (inbound port), map the
-  result to a DTO. Application services orchestrate domain calls and outbound ports, take and
-  return no DTOs, and contain no pricing maths (from spec 009b; until then `PriceService` maps
-  DTOs ↔ library calls).
-- Request and response bodies are DTO records in the web adapter (today `api`). Never expose
+  result to a DTO (`PriceWebMapper`). Application services orchestrate domain calls and outbound
+  ports, take and return no DTOs, and contain no pricing maths.
+- Request and response bodies are DTO records in the web adapter. Never expose
   library types directly as JSON (field names would change with library refactors).
 - Configuration is a `@ConfigurationProperties` record with `@DefaultValue`, not `@Value`.
   Document every property in `application.properties`.

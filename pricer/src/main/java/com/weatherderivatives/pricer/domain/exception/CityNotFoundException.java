@@ -1,7 +1,7 @@
-package com.weatherderivatives.pricer.adapter.in.web;
+package com.weatherderivatives.pricer.domain.exception;
 
-/** No data for the requested city (invalid name or missing file); mapped to 404. */
-public final class CityNotFoundException extends RuntimeException {
+/** No data for the requested city (not configured, invalid name or missing file). */
+public final class CityNotFoundException extends PricerException {
 
   private static final long serialVersionUID = 1L;
 

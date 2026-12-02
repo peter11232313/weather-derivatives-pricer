@@ -308,6 +308,18 @@ Contents
 | 5q.6 | Two fixture files (`archfixture/.../adapter/out/...`) were never committed, although the tests passed locally. | `.gitignore` had a bare `out/` (for IntelliJ output), which ignores every folder named `out`. `git mv` of tracked files hid the problem for the production code; any new outbound-adapter file would have been silently dropped and CI would not compile. Anchored to `/out/` and `/pricer/out/`. Lesson: after adding files, check `git status --ignored` for the source tree. |
 | 5q.7 | Comments and Javadoc that still describe the old layers (for example "lives in the API layer" on `OuVarianceRatio`). | Left as they are: the spec allows package/import changes only. 009b rewrites those classes and their Javadoc. |
 
+## 5r. Spec 009b — hexagonal ports, use case and configuration (2026-12-02)
+
+| # | Difficulty / question | Resolution and rationale |
+| --- | --- | --- |
+| 5r.1 | Spec 006 fixes the order of checks; moving `PriceService` apart could reorder them. | Format checks (body, required fields, contract terms, season years) stay first, in `PriceWebMapper`; the command and `OuOptions` only reject nulls, so no range check runs before the look-ahead guard; the seed stays optional in the command so "missing required field: ou.seed" keeps its place after look-ahead and the target check. A 17-case error matrix recorded on main (status + body) is byte-identical after. |
+| 5r.2 | The spec put the OU limits on the service with aliases in `OuRequest`, but a web alias pointing at `application.service` breaks A8 (it only passes because javac inlines constants). | Owner: the limits live on the inbound port `PriceContractUseCase`, which the web adapter may use. |
+| 5r.3 | `PricerApplicationConfigTest` could not move to `config` with import changes only (it uses package-private web test helpers, and tests `/health`). | Owner: it stays in `adapter.in.web`; only `SettlementCurrencyConfigTest` moved. |
+| 5r.4 | Where does the 404 for an invalid name or missing file come from now? | `ParquetTemperatureSource` translates the loader's errors (OUT6), so the core no longer imports the adapter's `CityFileNotFoundException` (breach 1). Matrix case 17 (`atlantis`, configured, no file) checks it over HTTP; case 13 (`../x`) is rejected earlier by the currency check. A fake `TemperatureSource` that throws `IllegalArgumentException` now yields 500, not 404; no test relied on that. |
+| 5r.5 | Red tests need the new types to compile. | Stubs (complete port records and interface; methods throwing `UnsupportedOperationException`) were written before the test-writer, so 76 tests failed on assertions, not compilation. Red was not committed; each implementation commit carried its own tests. |
+| 5r.6 | A new test expected the span -2147483647..2147483646 to be 4294967295 years. | Off by one in the test (the span is 4294967294, as the old API also says). Owner approved fixing the expected number only. |
+| 5r.7 | Known small deviations kept. | `OuVarianceRatio.ratio` still returns a nullable `Double` (the result record holds an `OptionalDouble`); the mapper's season-order `IllegalStateException` now fires after the OU run instead of before it (cannot happen today). Review round 1 (code PASS, quant PASS): the port's Javadoc now states its error contract (the gap behind 5r.4), comments say why `OuFitWindow.of` cannot throw at its two call sites, and the `ArchitectureTest` Javadoc names A1–A10. Later: move the OU limit checks out of the service into the domain (AP5) when the OU API is next touched. |
+
 ## 6. Workflow lessons
 
 - **Tests first, always.** A red commit precedes every implementation; tests are never weakened. Reviews only ever added tests.
@@ -341,6 +353,7 @@ Contents
 | Daily seasonal OU: K = 2 harmonics, monthly σ, stationary start, QR fit, seeded `L64X128MixRandom` | spec 007 |
 | OU price in the API: nested `ou`, paths 2..200,000, calendar-year fit window (≤ 100 y, trimmed after a year-crossing hindcast), fit shortfall 422, variance ratio 0.8–1.2 flag | spec 006 amendment D |
 | Hexagonal architecture for `pricer/`, with 8 deviations; migration in specs 009a/009b | [ADR 0006](decisions/0006-hexagonal-architecture.md), `docs/architecture.md` |
+| Use case `PriceContractUseCase` (OU limits on the port), Spring-free service as a `@Bean`, names `TemperatureSource`/`CityNotFoundException`/`InvalidRequestException` kept, one `OuFitWindow` | spec 009b, ADR 0006 |
 
 ## 8. Still open
 

@@ -1,4 +1,4 @@
-package com.weatherderivatives.pricer.adapter.in.web;
+package com.weatherderivatives.pricer.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -27,7 +27,7 @@ class SettlementCurrencyConfigTest {
   /** The pricer beans without the web layer. */
   @Configuration(proxyBeanMethods = false)
   @EnableConfigurationProperties(PricerProperties.class)
-  @Import({TemperatureSourceConfig.class, PriceService.class})
+  @Import(PricingConfig.class)
   static class PricerBeans {}
 
   private final ApplicationContextRunner runner =

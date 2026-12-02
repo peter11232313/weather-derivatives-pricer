@@ -1,5 +1,7 @@
 package com.weatherderivatives.pricer.adapter.in.web;
 
+import com.weatherderivatives.pricer.domain.exception.CityNotFoundException;
+import com.weatherderivatives.pricer.domain.exception.InvalidRequestException;
 import com.weatherderivatives.pricer.domain.exception.TemperatureDataException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -50,9 +52,9 @@ public class ApiExceptionHandler {
   }
 
   /**
-   * Missing field, invalid term or season range. {@link PriceService} turns the library's argument
-   * errors into {@link InvalidRequestException}; any other {@code IllegalArgumentException} is a
-   * bug and goes to 500.
+   * Missing field, invalid term or season range. The web mapper and the use case turn the library's
+   * argument errors into {@link InvalidRequestException}; any other {@code
+   * IllegalArgumentException} is a bug and goes to 500.
    *
    * @param e the exception
    * @return 400 with the library's message

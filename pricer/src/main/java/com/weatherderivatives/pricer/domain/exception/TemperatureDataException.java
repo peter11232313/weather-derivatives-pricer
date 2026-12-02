@@ -6,7 +6,7 @@ package com.weatherderivatives.pricer.domain.exception;
  * <p>The message always names the offending date, column or file path so the bad input can be
  * located without a debugger.
  */
-public class TemperatureDataException extends RuntimeException {
+public class TemperatureDataException extends PricerException {
 
   private static final long serialVersionUID = 1L;
 

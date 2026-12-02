@@ -7,6 +7,7 @@ import com.weatherderivatives.pricer.domain.exception.TemperatureDataException;
 import com.weatherderivatives.pricer.domain.index.DailyTemps;
 import com.weatherderivatives.pricer.domain.pricing.IndexDistributionAnalysis;
 import com.weatherderivatives.pricer.domain.pricing.IndexDistributionResult;
+import com.weatherderivatives.pricer.domain.pricing.OuFitWindow;
 import com.weatherderivatives.pricer.domain.pricing.OuModel;
 import com.weatherderivatives.pricer.domain.pricing.OuModelFit;
 import com.weatherderivatives.pricer.domain.pricing.OuSimulation;
@@ -201,8 +202,11 @@ public final class WalkForwardBacktest {
 
   private static Forecast ou(
       HddContract contract, DailyTemps temps, int first, int y, OuSettings ou, double realised) {
-    LocalDate fitFirstDay = LocalDate.of(first, 1, 1);
-    LocalDate fitLastDay = LocalDate.of(y - 1, 12, 31);
+    // y - 1 >= first + MIN_TRAINING_SEASONS - 1 and y > y - 1, so the window is non-empty and
+    // untrimmed: first-01-01..(y-1)-12-31.
+    OuFitWindow window = OuFitWindow.of(contract, first, y - 1, y);
+    LocalDate fitFirstDay = window.firstDay();
+    LocalDate fitLastDay = window.lastDay();
     OuModel model;
     try {
       model = OuModelFit.fit(temps, fitFirstDay, fitLastDay);

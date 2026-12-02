@@ -7,8 +7,8 @@ Dec 1, 2026 · @peter
 > deviations and the target package map:
 > `domain.{index,contract,pricing,backtest,exception}`, `application.port.{in,out}`,
 > `application.service`, `adapter.in.web`, `adapter.out.file`, `config`, with
-> `PricerApplication` in the root package. The existing code moves there in specs 009a and
-> 009b; until then the current `api`/`data` packages may break the rules ADR 0006 lists.
+> `PricerApplication` in the root package. Specs 009a and 009b moved the code there;
+> `ArchitectureTest` enforces the dependency rules.
 
 ## Purpose and scope
 

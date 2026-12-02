@@ -31,6 +31,7 @@ import com.weatherderivatives.pricer.domain.pricing.OuModel;
 import com.weatherderivatives.pricer.domain.pricing.OuModelFit;
 import com.weatherderivatives.pricer.domain.pricing.OuSimulation;
 import com.weatherderivatives.pricer.domain.pricing.OuSimulationResult;
+import com.weatherderivatives.pricer.domain.pricing.OuVarianceRatio;
 import java.math.BigInteger;
 import java.nio.file.Files;
 import java.nio.file.Path;

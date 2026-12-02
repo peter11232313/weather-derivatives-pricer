@@ -67,7 +67,12 @@ _Last updated: 2026-12-02_
   - Jan call K400: burn £460.55 (se £100.85); normal £464.90 (μ 413.1, σ 39.8, G1 0.38); detrended slope −0.0007 ± 0.024 °C/yr (t −0.03), burn £463.76 / normal £468.59; **OU £346.61** (± £1.58; index mean 401.1, 5–95% 331.6–470.4), variance ratio 1.12 (in band). Realised Jan 2024 (out of sample): index 414.7, payoff £294.
   - Nov–Mar call K1800: burn £1,272.55 (se £314.81); normal £1,293.79 (μ 1,826.0, σ 126.9, G1 0.44); detrended slope +0.0236 ± 0.0151 °C/yr (t 1.56), burn £721.09 / normal £665.44; **OU £396.11** (± £2.60; index mean 1,752.0, 5–95% 1,590.6–1,914.2), **variance ratio 0.65 (out of band)**.
   - OU fit 1991-01-01..2023-12-31: 12,053 days, 12,052 pairs; φ 0.778 (κ 0.25/day); σ_m 1.46–1.85 °C (highest in winter); trend +0.030 °C/yr; residual lag-1 0.08. 2.6 s (Jan) and 8.6 s (Nov–Mar) per request.
-- **Spec 009a — hexagonal package layout + ArchitectureTest**: on branch `feat/009a-hexagonal-package-moves`.
+- **Spec 009b — hexagonal ports, use case and configuration**: on branch `feat/009b-hexagonal-ports-and-use-case`.
+  - `application.port.in` (`PriceContractUseCase` with the OU limits, command, result), `application.port.out.TemperatureSource`, Spring-free `PriceContractService` (a `@Bean` in `config.PricingConfig`), `PriceWebMapper`, `ParquetTemperatureSource` (404 translation moved into the adapter), `OuFitWindow` (one fit window for the API and the backtest) and `LookAheadGuard` in the domain, `PricerException` base. `PriceService` and `TemperatureSourceConfig` removed. ADR 0006 breaches 1–9 fixed.
+  - 804 Java tests green (718 unchanged names + 86 new); spotless + javadoc clean; 9/9 criteria ticked. ArchitectureTest A6–A10 with fixtures.
+  - No behaviour change: 17-case error matrix (status + body) and the 8,508-byte `POST /price` response byte-identical to main; `runLondonBacktest` identical.
+  - Owner OKs: OU limits on the inbound port; `PricerApplicationConfigTest` stays in web; the approved call-path test edits; one test-writer expectation fixed (4294967295 → 4294967294 years).
+- **Spec 009a — hexagonal package layout + ArchitectureTest**: merged via [PR #34](https://github.com/peter11232313/weather-derivatives-pricer/pull/34).
   - Moves only (`git mv`; `package`/`import` lines and three `@throws` package references): `domain.{index,contract,pricing,backtest,exception}`, `adapter.out.file`, `adapter.in.web` (interim home of the rest of `api`, owner-approved), `PricerApplication` in the root package.
   - `ArchitectureTest` (ArchUnit 1.5.1 core, test scope): A1 framework-free domain, A2 inward-only domain, A3 no hidden clock/randomness, A4 no cycles, A5 `adapter.out` ↛ `adapter.in`; each rule also fails on a breaking fixture. 718 tests green (706 unchanged names + 12 new); spotless + javadoc clean; 8/8 criteria ticked.
   - Proof of no behaviour change: `POST /price` (London Jan K400, 1991–2023, target 2024, OU seed 42) byte-identical; `runLondonBacktest` identical (Jan OU 23.18, −2.35 ± 1.41).
@@ -84,12 +89,11 @@ _Last updated: 2026-12-02_
   - Owner OKs: four existing-test edits (field sets gain `ou`, trailing `null`); `paths` 1 moved to the rejected cases.
 
 ## Next
-1. **Spec 009b — ports and use case** (ADR 0006): `PriceContractUseCase` + command/result + web mapper, `PriceService` to `application.service` and the config classes to `config`, the outbound port moved into the core, the adapter translating its missing-file error, `OuFitWindow` and `OuVarianceRatio` into the domain (ends the 5o.3 copy), `PricerException` base, ArchUnit D4 and the other half of D5.
-2. Owner to decide on the OU findings (Open questions), now with the spec 008 backtest as evidence: the Jan trend gap is not supported as a weakness; the Nov–Mar variance shortfall is suggested (OU coverage 0.74) but not proven. Any OU change can be re-scored with `runLondonBacktest`.
-3. Expose the backtest as `POST /backtest` (spec 006 amendment E), if wanted.
-4. ERA5-vs-Met Office station bias check (needs observed Heathrow data).
-5. Extend the London data past 2024 (ERA5T for the latest months) for a live 2026/27 price.
-6. Later: Bean Validation and `ProblemDetail` (ADR 0006 deviations 5–6, an API change); CDD index, collars/strips; kernel-density amendment to spec 005; harmonic σ or conditional start for the OU model.
+1. Owner to decide on the OU findings (Open questions), now with the spec 008 backtest as evidence: the Jan trend gap is not supported as a weakness; the Nov–Mar variance shortfall is suggested (OU coverage 0.74) but not proven. Any OU change can be re-scored with `runLondonBacktest`.
+2. Expose the backtest as `POST /backtest` (spec 006 amendment E), if wanted.
+3. ERA5-vs-Met Office station bias check (needs observed Heathrow data).
+4. Extend the London data past 2024 (ERA5T for the latest months) for a live 2026/27 price.
+5. Later: Bean Validation and `ProblemDetail` (ADR 0006 deviations 5–6, an API change); CDD index, collars/strips; kernel-density amendment to spec 005; harmonic σ or conditional start for the OU model.
 
 ## Open questions
 **First real London prices (2026-11-29; owner to decide)**
