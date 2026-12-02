@@ -21,6 +21,14 @@
   identical output. Library callers update their imports.
 
 ### Added
+- pricer (spec 006 amendment E): `POST /backtest` serves the spec 008 walk-forward backtest:
+  per-method summaries (bias ± SE, RMSE, 90% coverage, mean CRPS, paired CRPS difference vs
+  DETRENDED_NORMAL) and per-target forecasts, the same numbers as `WalkForwardBacktest.run`.
+  Optional `ou` (seed required, paths default 20,000, `paths × targets ≤ 500,000`). Errors as
+  `POST /price`, every 400 before any data are read. Hexagonal: `RunBacktestUseCase`,
+  Spring-free `RunBacktestService`, `BacktestController`/`BacktestWebMapper`. Library:
+  public `WalkForwardBacktest.checkArguments` (called by `run`). No new dependency;
+  `POST /price` unchanged.
 - pricer (spec 009b): `OuFitWindow` and `LookAheadGuard` (domain), the public `OuVarianceRatio`,
   and `ArchitectureTest` rules A6–A10 (framework-free and inward-only application layer;
   controllers use inbound ports only; inbound adapters never use outbound ones; adapters never

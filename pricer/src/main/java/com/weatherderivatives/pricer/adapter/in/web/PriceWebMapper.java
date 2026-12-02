@@ -2,10 +2,8 @@ package com.weatherderivatives.pricer.adapter.in.web;
 
 import com.weatherderivatives.pricer.application.port.in.PriceContractCommand;
 import com.weatherderivatives.pricer.application.port.in.PriceContractResult;
-import com.weatherderivatives.pricer.domain.contract.ContractType;
 import com.weatherderivatives.pricer.domain.contract.HddContract;
 import com.weatherderivatives.pricer.domain.exception.InvalidRequestException;
-import com.weatherderivatives.pricer.domain.index.HddIndex;
 import com.weatherderivatives.pricer.domain.pricing.BurnResult;
 import com.weatherderivatives.pricer.domain.pricing.DetrendedBurnResult;
 import com.weatherderivatives.pricer.domain.pricing.IndexDistributionResult;
@@ -14,8 +12,6 @@ import com.weatherderivatives.pricer.domain.pricing.OuModel;
 import com.weatherderivatives.pricer.domain.pricing.OuSimulationResult;
 import com.weatherderivatives.pricer.domain.pricing.SeasonOutcome;
 import com.weatherderivatives.pricer.domain.pricing.SeasonTrend;
-import java.time.DateTimeException;
-import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -44,9 +40,9 @@ final class PriceWebMapper {
     if (request == null) {
       throw new InvalidRequestException("request body is missing");
     }
-    HddContract contract = contract(request);
-    int first = required(request.firstSeasonYear(), "firstSeasonYear");
-    int last = required(request.lastSeasonYear(), "lastSeasonYear");
+    HddContract contract = ContractTermsMapper.contract(request);
+    int first = ContractTermsMapper.required(request.firstSeasonYear(), "firstSeasonYear");
+    int last = ContractTermsMapper.required(request.lastSeasonYear(), "lastSeasonYear");
     OptionalInt target =
         request.targetSeasonYear() == null
             ? OptionalInt.empty()
@@ -79,37 +75,6 @@ final class PriceWebMapper {
     return new PriceContractCommand.OuOptions(
         ou.paths() == null ? OptionalInt.empty() : OptionalInt.of(ou.paths()),
         ou.seed() == null ? OptionalLong.empty() : OptionalLong.of(ou.seed()));
-  }
-
-  private static HddContract contract(PriceRequest r) {
-    required(r.city(), "city");
-    ContractType type = required(r.type(), "type");
-    YearMonth firstMonth = required(r.firstMonth(), "firstMonth");
-    YearMonth lastMonth = required(r.lastMonth(), "lastMonth");
-    double strike = required(r.strikeHddDegC(), "strikeHddDegC");
-    double tick = required(r.tickGbpPerDegC(), "tickGbpPerDegC");
-    try {
-      return new HddContract(
-          type,
-          firstMonth,
-          lastMonth,
-          r.baseC() == null ? HddIndex.DEFAULT_BASE_C : r.baseC(),
-          strike,
-          tick,
-          r.capGbp() == null ? OptionalDouble.empty() : OptionalDouble.of(r.capGbp()),
-          r.dailyHddDecimals() == null
-              ? OptionalInt.empty()
-              : OptionalInt.of(r.dailyHddDecimals()));
-    } catch (IllegalArgumentException | DateTimeException e) {
-      throw new InvalidRequestException(e.getMessage(), e);
-    }
-  }
-
-  private static <T> T required(T value, String field) {
-    if (value == null) {
-      throw new InvalidRequestException("missing required field: " + field);
-    }
-    return value;
   }
 
   private static OuDto ou(PriceContractResult.Ou ou) {

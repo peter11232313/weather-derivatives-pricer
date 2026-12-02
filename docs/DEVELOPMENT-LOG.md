@@ -320,6 +320,17 @@ Contents
 | 5r.6 | A new test expected the span -2147483647..2147483646 to be 4294967295 years. | Off by one in the test (the span is 4294967294, as the old API also says). Owner approved fixing the expected number only. |
 | 5r.7 | Known small deviations kept. | `OuVarianceRatio.ratio` still returns a nullable `Double` (the result record holds an `OptionalDouble`); the mapper's season-order `IllegalStateException` now fires after the OU run instead of before it (cannot happen today). Review round 1 (code PASS, quant PASS): the port's Javadoc now states its error contract (the gap behind 5r.4), comments say why `OuFitWindow.of` cannot throw at its two call sites, and the `ArchitectureTest` Javadoc names A1–A10. Later: move the OU limit checks out of the service into the domain (AP5) when the OU API is next touched. |
 
+## 5s. Spec 006 amendment E — `POST /backtest` (2026-12-02 to 2026-12-03)
+
+| # | Difficulty / question | Resolution and rationale |
+| --- | --- | --- |
+| 5s.1 | How to bound a synchronous backtest request? | Owner: `paths × targets ≤ 500,000` (checked in long), plus /price's 2..200,000 paths and 100-year fit cap (aliases of `PriceContractUseCase`'s constants). Without `ou` there is no cap: the run stops at the first season without data. |
+| 5s.2 | The 400s must come before any data are read, with the library's messages. | Owner: a public `WalkForwardBacktest.checkArguments` holding `run`'s data-free checks verbatim; `run` calls it, so there is one source of truth. |
+| 5s.3 | Two services need the same currency check and two mappers the same contract terms. | Extracted `SettlementCurrencies` (application; AP9 forbids one service calling another) and `ContractTermsRequest`/`ContractTermsMapper` (web) in their own green commits, guarded by the /price 17-case matrix (byte-identical after). |
+| 5s.4 | Over HTTP, London Nov–Mar took 63.6 s against 25 s for the Gradle runner. | Not the endpoint: `bootRun` starts the JVM with `-XX:TieredStopAtLevel=1` (Spring Boot's optimized launch), which skips the C2 compiler. From `java -jar` the same request took 29.9 s (Jan 9.8 s). README and the amendment say so; the budget keeps the jar case near 30 s. |
+| 5s.6 | Review round 1 (code PASS): wrapping the whole `WalkForwardBacktest.run` in `clientErrors` turns an internal IAE into a 400. | Kept, as the amendment and plan say and as `/price` does (its service wraps every library run). After `checkArguments` no client-caused IAE is known inside `run`, so this only decides how a future library bug is reported; revisit with `/price` if the policy changes. The budget and fit-year checks join /price's OU limit checks on the "move to the domain (AP5)" list (5r.7). HTTP tests prove AC5's ordering (400 not 404 for an unconfigured city); the service tests prove "source never read" directly. |
+| 5s.5 | Is the served backtest the library's? | Endpoint tests compare every JSON number with a direct `WalkForwardBacktest.run`; the London HTTP run reproduces the spec 008 tables to the printed digits for both contracts. |
+
 ## 6. Workflow lessons
 
 - **Tests first, always.** A red commit precedes every implementation; tests are never weakened. Reviews only ever added tests.
@@ -354,6 +365,7 @@ Contents
 | OU price in the API: nested `ou`, paths 2..200,000, calendar-year fit window (≤ 100 y, trimmed after a year-crossing hindcast), fit shortfall 422, variance ratio 0.8–1.2 flag | spec 006 amendment D |
 | Hexagonal architecture for `pricer/`, with 8 deviations; migration in specs 009a/009b | [ADR 0006](decisions/0006-hexagonal-architecture.md), `docs/architecture.md` |
 | Use case `PriceContractUseCase` (OU limits on the port), Spring-free service as a `@Bean`, names `TemperatureSource`/`CityNotFoundException`/`InvalidRequestException` kept, one `OuFitWindow` | spec 009b, ADR 0006 |
+| `POST /backtest`: budget `paths × targets ≤ 500,000`, per-method arrays, `checkArguments` before the load, per-target detail always | spec 006 amendment E |
 
 ## 8. Still open
 

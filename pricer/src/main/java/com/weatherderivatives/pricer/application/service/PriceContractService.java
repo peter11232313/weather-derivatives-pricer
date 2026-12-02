@@ -6,7 +6,6 @@ import com.weatherderivatives.pricer.application.port.in.PriceContractResult;
 import com.weatherderivatives.pricer.application.port.in.PriceContractUseCase;
 import com.weatherderivatives.pricer.application.port.out.TemperatureSource;
 import com.weatherderivatives.pricer.domain.contract.HddContract;
-import com.weatherderivatives.pricer.domain.exception.CityNotFoundException;
 import com.weatherderivatives.pricer.domain.exception.InvalidRequestException;
 import com.weatherderivatives.pricer.domain.exception.TemperatureDataException;
 import com.weatherderivatives.pricer.domain.index.DailyTemps;
@@ -26,7 +25,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalDouble;
-import java.util.TreeSet;
 import java.util.function.Supplier;
 
 /**
@@ -46,7 +44,7 @@ import java.util.function.Supplier;
 public final class PriceContractService implements PriceContractUseCase {
 
   private final TemperatureSource source;
-  private final Map<String, String> settlementCurrencyByCity;
+  private final SettlementCurrencies settlementCurrencies;
 
   /**
    * Creates the service.
@@ -59,8 +57,7 @@ public final class PriceContractService implements PriceContractUseCase {
   public PriceContractService(
       TemperatureSource source, Map<String, String> settlementCurrencyByCity) {
     this.source = Objects.requireNonNull(source, "source");
-    this.settlementCurrencyByCity =
-        Map.copyOf(Objects.requireNonNull(settlementCurrencyByCity, "settlementCurrencyByCity"));
+    this.settlementCurrencies = new SettlementCurrencies(settlementCurrencyByCity);
   }
 
   @Override
@@ -71,7 +68,7 @@ public final class PriceContractService implements PriceContractUseCase {
     int last = command.lastSeasonYear();
     LookAheadGuard.reject(command.targetSeasonYear(), first, last);
     rejectInvalidOu(command, first, last);
-    String currency = settlementCurrency(command.city());
+    String currency = settlementCurrencies.currencyOf(command.city());
     DailyTemps temps = source.load(command.city());
 
     IndexDistributionResult plain =
@@ -196,23 +193,5 @@ public final class PriceContractService implements PriceContractUseCase {
     } catch (IllegalArgumentException | DateTimeException e) {
       throw new InvalidRequestException(e.getMessage(), e);
     }
-  }
-
-  /**
-   * Returns the city's settlement currency, or rejects a city that is not configured, without
-   * reading any data (spec 006 amendment C).
-   */
-  private String settlementCurrency(String city) {
-    String currency = settlementCurrencyByCity.get(city);
-    if (currency == null) {
-      throw new CityNotFoundException(
-          "no settlement currency configured for city: "
-              + city
-              + "; configured cities: "
-              + (settlementCurrencyByCity.isEmpty()
-                  ? "(none)"
-                  : String.join(", ", new TreeSet<>(settlementCurrencyByCity.keySet()))));
-    }
-    return currency;
   }
 }

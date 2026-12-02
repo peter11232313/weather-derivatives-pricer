@@ -407,3 +407,145 @@ Review round 1 (owner OK 2026-11-29):
 11. (Quant SHOULD) The ratio keeps `detrended.normal.sdIndexHddDegC` (the sd the normal price
    uses). That sd divides trend residuals by n − 1, so the ratio is biased up by about
    (n − 1)/(n − 2) (12.5% at 10 seasons, 3.6% at 30); the README says so.
+
+## Amendment E — `POST /backtest` (approved 2026-12-02)
+
+### Why
+Spec 008 added the walk-forward backtest as a library, and its first London run showed that judging
+methods needs many seasons: no single price can say whether OU is too low. Today that evidence needs
+Java and a Gradle task (`runLondonBacktest`). This amendment serves it over HTTP, next to
+`POST /price`, so a trader can score the five methods for any city and contract the API prices.
+Spec 008 left this endpoint for a later spec 006 amendment.
+
+### Scope
+In:
+- **`POST /backtest`**, JSON in and out, the same rules as `POST /price`: strict JSON, localhost
+  only, errors through the same handler with the same `{error, message}` body.
+- **Request**: the contract terms of `POST /price`, which are the same fields with the same
+  defaults (`city`, `type`, `firstMonth`, `lastMonth`, `strikeHddDegC`, `tickGbpPerDegC`,
+  `capGbp`, `dailyHddDecimals`, `baseC`), plus:
+  - `firstSeasonYear`, the first training season;
+  - `firstTargetSeasonYear` and `lastTargetSeasonYear`, the targets, inclusive;
+  - optional `ou`: `{"paths": 20000, "seed": 42}`. Null or absent means the four season-based
+    methods only.
+    - `seed` is required. Target y uses `seed + y`, as in spec 008.
+    - `paths` defaults to 20,000 (spec 008 decision 3) and must be in 2..200,000, as in
+      `POST /price`.
+    - **Budget:** `paths × number of targets` must be at most 500,000, which bounds the request
+      time. London Nov–Mar with 23 targets × 20,000 paths takes about 30 s from the jar.
+    - The OU fit window of the last target, `firstSeasonYear..lastTargetSeasonYear − 1`, may span
+      at most 100 calendar years, as in amendment D.
+- **Behaviour**: exactly `WalkForwardBacktest.run` (spec 008) on the city's data, with no new maths.
+  - Each target is fitted on `firstSeasonYear..y − 1` only, with the inputs `POST /price` uses.
+  - At least 10 training seasons are needed for the first target.
+- **Response**:
+  - `city`, `currency`, `firstSeasonYear`, `firstTargetSeasonYear`, `lastTargetSeasonYear`, and
+    `ou` (`{paths, seed}` or null);
+  - `summaries`, one object per method in the order BURN, NORMAL, DETRENDED_BURN,
+    DETRENDED_NORMAL, OU (OU only when requested). Fields:
+    - `method`, `targetCount`;
+    - `payoffBiasGbp`, `payoffBiasStdErrorGbp`, `payoffRmseGbp`;
+    - `indexBiasHddDegC`, `indexBiasStdErrorHddDegC`;
+    - `insideCount`, `coverage90`, `meanCrpsHddDegC`;
+    - `pairedCrpsDiffHddDegC`, `pairedCrpsDiffStdErrorHddDegC`.
+
+    Signs: biases are forecast minus realised; the paired difference is the method's CRPS minus
+    DETRENDED_NORMAL's (negative is better; DETRENDED_NORMAL's own row is 0 ± 0).
+
+    Standard errors are null with a single target.
+  - `targets`, one object per target season in order:
+    - `seasonYear`, `realisedIndexHddDegC`, `realisedPayoffGbp`;
+    - `forecasts`, one object per method in the same order: `method`, `expectedPayoffGbp`,
+      `meanIndexHddDegC`, `sdIndexHddDegC`, `indexQ05HddDegC`, `indexQ95HddDegC`,
+      `crpsHddDegC`, `inside90`.
+- **Errors and order of checks**, mirroring `POST /price`:
+  1. the request format: body, required fields, contract terms (400);
+  2. the target range: first target after last target, or fewer than 10 training seasons (400,
+     the library's message). This is checked before any data are read;
+  3. the `ou` checks: seed, paths, budget, fit years (400, naming the field and values);
+  4. the city's settlement currency (404);
+  5. the load: invalid name or missing file (404);
+  6. the run: a missing day in a training or target season, or an OU fit shortfall (422, the
+     library's message naming the season and date).
+- **Hexagonal** (ADR 0006):
+  - a new inbound port `RunBacktestUseCase`, with its command and result;
+  - `RunBacktestService` in `application.service`, plain Java, a `@Bean` in `config`, reusing the
+    `TemperatureSource` port and the settlement-currency map;
+  - a web `BacktestController` and `BacktestWebMapper`, with the DTO records in `adapter.in.web`.
+  - The arguments are checked before the load with the library's own messages, through a small
+    public addition to the library: `WalkForwardBacktest.checkArguments`, which `run` also calls,
+    so there is one source of truth.
+
+Out:
+- Asynchronous jobs or streaming progress: the request is synchronous and bounded by the budget.
+- A rolling window, PIT histograms, Diebold–Mariano tests (spec 008 Out).
+- Caching results, and choosing a subset of methods.
+- Changes to `POST /price`.
+
+### Acceptance criteria
+- [x] **Parity.** Given a test-written file (2001–2030), a Jan call K 400 and `firstSeasonYear` 2001,
+  targets 2011–2014, with `ou` {paths 2000, seed 7}, then every number in the response equals
+  `WalkForwardBacktest.run` with the same arguments, field by field. That covers summaries,
+  targets and forecasts, and the standard errors and paired differences too. The same holds
+  without `ou`, and OU is then absent from `summaries` and from every `forecasts` list.
+- [x] **Shape.** Given a valid request, then the response has exactly the top-level, summary,
+  target and forecast field sets listed above. Methods appear in the stated order, and
+  `coverage90` equals `insideCount / targetCount`.
+- [x] **Single target.** Given `firstTargetSeasonYear` = `lastTargetSeasonYear`, then every
+  `…StdError…` field is null and the other fields are numbers.
+- [x] **Defaults and budget.**
+  - Given `ou` without `paths`, then 20,000 paths are run and reported.
+  - Given 26 targets × 20,000 paths (520,000), then 400 naming `paths`, the target count and
+    the 500,000 budget. Given 25 targets × 20,000 (500,000), then it runs.
+- [x] **Errors, before the data are read.** Given an unknown city, each of these gives its 400,
+  and the source is never read:
+  - `firstTargetSeasonYear > lastTargetSeasonYear`;
+  - 9 training seasons;
+  - `ou` without `seed`;
+  - `ou.paths` 1;
+  - a budget overflow;
+  - a fit window over 100 years;
+  - an unknown field.
+- [x] **Errors, after the load.** An unconfigured city gives 404; a configured city without a
+  file gives 404 "no data for city: X"; a target season with a missing day gives 422, naming the
+  season and the date.
+- [x] **Reproducible.** The same request twice gives identical responses.
+- [x] **London, recorded.** `POST /backtest` for London Jan K 400 (1991, targets 2001–2024, `ou`
+  20,000 paths, seed 42) reproduces the spec 008 table in PROGRESS: OU mean CRPS 23.18, paired
+  −2.35 ± 1.41, coverage 22/24. Checked manually and recorded in the PR.
+- [x] **`POST /price` unchanged.** The spec 009b 17-case error matrix is byte-identical.
+  `ArchitectureTest` passes, and its layout check also lists the new classes.
+- [x] All tests green, spotless and javadoc clean. README ("Walk-forward backtest" gains an HTTP
+  example), CHANGELOG, PROGRESS and DEVELOPMENT-LOG updated.
+
+### Open questions
+1. **Budget.** Recommended: `paths × targets ≤ 500,000`, about 25 s worst case on this laptop for
+   Nov–Mar, and enough for both London runs at 20,000 paths. Alternative: cap `paths` only
+   (2..200,000), which allows requests of several minutes.
+2. **Per-method lists or maps.** Recommended: arrays of objects with a `method` field, which keeps
+   the order explicit and the field sets testable. Alternative: objects keyed by method name
+   (`"summaries": {"BURN": {...}}`).
+3. **Argument pre-check.** Recommended: a small public `WalkForwardBacktest.checkArguments(...)`
+   (library addition; `run` calls it), so the 400s come before the load with the library's
+   own messages. Alternative: the service repeats the two checks and their messages.
+4. **Per-target detail.** Recommended: always included (at most about 30 targets, a few kB).
+   Alternative: an `includeTargets` flag.
+
+### Decision
+Owner OK 2026-12-02, all recommendations: budget `paths × targets ≤ 500,000`; per-method
+arrays with a `method` field; a public `WalkForwardBacktest.checkArguments` that `run` calls;
+per-target detail always included.
+
+Planner findings (owner OK 2026-12-02, with the plan):
+5. Format checks mirror `POST /price` exactly: the contract's required fields, then its terms,
+   then the three season years (Scope step 1 listed required fields before terms).
+6. The response's `ou` is its own DTO (`BacktestOuDto`), reporting the paths actually run.
+7. Shared pieces instead of copies: `SettlementCurrencies` (application; services may not call
+   each other, AP9) and `ContractTermsRequest`/`ContractTermsMapper` (web). The OU path range
+   and fit cap are aliases of `PriceContractUseCase`'s constants.
+8. Without `ou` there is no budget: the run is bounded by the city's data (a season without
+   data stops it with a 422).
+
+Implementation note: London Nov–Mar (23 targets × 20,000 paths) takes about 30 s from the jar
+and about 64 s under `./gradlew bootRun`, whose JVM runs with `-XX:TieredStopAtLevel=1`;
+the README says so.

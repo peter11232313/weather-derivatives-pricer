@@ -180,6 +180,23 @@ class ArchitectureTest {
           ROOT + ".adapter.out.file.ParquetTemperatureSource",
           ROOT + ".adapter.in.web.PriceWebMapper");
 
+  /** Classes spec 006 amendment E adds for {@code POST /backtest} (string names, as above). */
+  private static final List<String> BACKTEST_CLASSES =
+      List.of(
+          ROOT + ".application.port.in.RunBacktestUseCase",
+          ROOT + ".application.port.in.RunBacktestCommand",
+          ROOT + ".application.port.in.RunBacktestResult",
+          ROOT + ".application.service.RunBacktestService",
+          ROOT + ".adapter.in.web.BacktestController",
+          ROOT + ".adapter.in.web.BacktestWebMapper",
+          ROOT + ".adapter.in.web.BacktestRequest",
+          ROOT + ".adapter.in.web.BacktestOuRequest",
+          ROOT + ".adapter.in.web.BacktestResponse",
+          ROOT + ".adapter.in.web.BacktestOuDto",
+          ROOT + ".adapter.in.web.MethodSummaryDto",
+          ROOT + ".adapter.in.web.TargetOutcomeDto",
+          ROOT + ".adapter.in.web.ForecastDto");
+
   /** Simple names that spec 009b removes from {@code adapter.in.web}. */
   private static final List<String> REMOVED_WEB_CLASSES =
       List.of(
@@ -408,6 +425,19 @@ class ArchitectureTest {
     assertTrue(stillThere.isEmpty(), () -> "classes still in adapter.in.web: " + stillThere);
     assertTrue(
         springAnnotated.isEmpty(), () -> "Spring annotations in application: " + springAnnotated);
+  }
+
+  // --- Spec 006 amendment E AC9: backtest layout ----------------------------------------------
+
+  @Test
+  void ac9_layout_backtestClassesInPlace() {
+    List<String> missing = new ArrayList<>();
+    for (String name : BACKTEST_CLASSES) {
+      if (!production.contain(name)) {
+        missing.add(name);
+      }
+    }
+    assertTrue(missing.isEmpty(), () -> "missing backtest classes: " + missing);
   }
 
   // --- Spec 009b AC6: exceptions --------------------------------------------------------------

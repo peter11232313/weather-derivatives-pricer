@@ -256,6 +256,30 @@ from 1991, OU 20,000 paths, seed 42; about 25 s): `cd pricer && ./gradlew runLon
 It reads `data/pricer/london.parquet`; the runner sits in the test source set and is not run
 by `./gradlew test`.
 
+Over HTTP (spec 006 amendment E), with the server from the next section running:
+
+```bash
+curl -s -X POST http://127.0.0.1:8080/backtest -H 'Content-Type: application/json' -d '{
+  "city": "london", "type": "CALL", "firstMonth": "2001-01", "lastMonth": "2001-01",
+  "strikeHddDegC": 400, "tickGbpPerDegC": 20, "dailyHddDecimals": 1,
+  "firstSeasonYear": 1991, "firstTargetSeasonYear": 2001, "lastTargetSeasonYear": 2024,
+  "ou": {"paths": 20000, "seed": 42}}'
+```
+
+The response gives `summaries` (one per method: bias ± standard error, RMSE, `coverage90`,
+mean CRPS, paired CRPS difference against `DETRENDED_NORMAL`; standard errors are null with a
+single target) and `targets` (each season's realised index and payoff and every method's
+forecast and score), the same numbers as `WalkForwardBacktest.run`. Signs: a bias is forecast
+minus realised; a paired difference is the method's CRPS minus `DETRENDED_NORMAL`'s, so negative
+is better, and `DETRENDED_NORMAL`'s own row is 0 ± 0. `ou` is optional (null:
+the four season-based methods only); `paths` defaults to 20,000 and `paths × targets` may be
+at most 500,000, which bounds the request at about 30 s for London Nov–Mar from the jar
+(`java -jar build/libs/pricer-*.jar`). Under `./gradlew bootRun` the same request takes about
+twice as long: Spring Boot starts that JVM with `-XX:TieredStopAtLevel=1` for a quick
+start, which leaves the Monte Carlo loop unoptimised. Errors follow `POST /price`: format and
+range errors (400) come before the city checks (404) and before any data are read; a missing
+day in a training or target season is a 422.
+
 How to read a backtest:
 - About 24 targets is a small sample, and the training windows overlap, so consecutive targets
   share most of their data. Treat a difference below about two standard errors as inconclusive;
