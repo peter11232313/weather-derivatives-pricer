@@ -92,3 +92,121 @@ alongside the burn and normal prices for the same contract.
    outside `model`; existing tests are unchanged.
 6. (Review round 1, 2026-11-29) Reproducibility is promised on the same JVM only, as the code's
    Javadoc says; the draft's "does not change with the JVM vendor" overstated the JDK's contract.
+
+## Amendment A — yearly random effect (approved 2026-12-03)
+
+### Why
+On London Nov–Mar the OU simulated index variance is about 0.65 of the historical one (spec 006
+amendment D `varianceRatio`). In the spec 008 backtest, OU's 90% range covered only 17 of 23
+seasons (0.74), and most misses were winters colder than its 95% point. The cause is known: a
+daily AR(1) forgets in days (φ ≈ 0.8), so it has no year-to-year persistence. A cold winter is
+cold for months, and the model averages that away. The owner chose a model fix (2026-12-03): a
+season-level random shift of the mean. The January trend question is closed without change,
+because the backtest showed OU had the best January CRPS.
+
+### Scope
+In (library, `domain.pricing`, plus the API and backtest wiring):
+- **Model.** In a simulated target season, T_t = S(t) + U + X_t.
+  - S and X are as in spec 007.
+  - U ~ N(0, σ_U²) is drawn once per path and added to every accrual day of that path.
+  - U is independent of X.
+  - With σ_U = 0 the model is exactly spec 007's.
+- **Estimation (method of moments, per contract).** A new `OuYearlyEffect.estimate(OuModel model,
+  DailyTemps temps, OuFitWindow window, HddContract contract)` returns a record: `sigmaUC`,
+  `seasonCount`, `observedVarianceC2`, `arImpliedVarianceC2`.
+  - **Seasons used:** every historical season whose accrual days all lie in the fit window and
+    all have data. A season with any missing day is skipped.
+  - **X̄_s** is the mean deseasonalised value X = T − S(t) over season s's accrual days, using
+    the fitted S.
+  - **`observedVarianceC2`** = sample variance (n − 1) of the X̄_s.
+  - **`arImpliedVarianceC2`** = the variance of the mean of the fitted AR(1) over one such
+    season, computed exactly. The start is stationary in the month before accrual; then the
+    covariance recursion with φ and the monthly σ over the accrual days, in day order. It is not
+    simulated.
+  - σ_U² = max(0, observed − AR-implied).
+  - With fewer than `MIN_SEASONS` usable seasons (open question 2), σ_U = 0 and `seasonCount`
+    says why.
+- **Simulation.**
+  - `OuSimulation.simulate(model, contract, target, paths, seed, yearlyEffect)` adds U per path.
+  - U comes from a **second** generator, `L64X128MixRandom` seeded with `~seed` (bitwise not),
+    so the X paths, and every result with σ_U = 0, stay bit-identical to today.
+  - The existing signatures keep working with σ_U = 0.
+- **API and backtest.**
+  - `POST /price`'s `ou` result and `POST /backtest`'s OU method use the yearly effect (open
+    question 1).
+  - The estimate uses the same fit window as the OU fit (`OuFitWindow`). In the backtest, each
+    target estimates σ_U on its own training window only, so there is no look-ahead.
+  - `POST /price` adds `ou.model.yearlyEffect`: `{sigmaUC, seasonCount, observedVarianceC2,
+    arImpliedVarianceC2}`.
+  - `varianceRatio` is then computed from the new simulated sd.
+- **Docs.** README "How to read the numbers" explains the yearly effect and the in-sample
+  caution.
+
+Out:
+- A slow second AR component; a per-month trend (question A closed); fat tails.
+- Choosing σ_U by backtest score: that would tune on the same years.
+- Conditioning U on the observed season so far (in-period pricing).
+
+### Inputs & outputs
+- **Example (London Nov–Mar K 1800, 1991–2023, target 2024).** Today the variance ratio is
+  0.65. The expected σ_U is the gap between the observed and AR-implied variance of the
+  season-mean deseasonalised temperature; the implementation records the actual numbers. With
+  that U, the ratio should move close to 1. That is close to an in-sample identity, so it is
+  not evidence. The out-of-sample evidence is the backtest.
+
+### Acceptance criteria
+- [ ] **AR-implied variance, known answer.** For a constant σ = 2 °C, φ = 0.5 and a 2-day season,
+  Var(X̄) = σ²/(1 − φ²) · (2 + 2φ)/4 = 4/0.75 · 3/4 = 4.0 (tolerance 1e-12). For φ = 0, a
+  31-day month gives σ²/31. The exact recursion equals the closed form
+  σ²/(1 − φ²) · [n + 2Σ_{k=1}^{n−1}(n − k)φ^k]/n² for a constant σ, n = 1..60, to 1e-12.
+- [ ] **Estimate on simulated data.** Given 60 years simulated from a known model, the AR(1) of
+  London's φ and σ plus a true yearly effect σ_U = 1.0 °C (fixed seed), then the estimate is
+  within 1.0 ± 3 standard errors. Given the same model with σ_U = 0, the estimate is at most
+  0.3 °C. The seed is fixed before the first run; if this fails, escalate.
+- [ ] **Seasons used.** Given a fit window with one season missing a day, that season is skipped
+  and `seasonCount` is one lower. A season crossing the window's end is not used.
+- [ ] **σ_U = 0 is today's model.** Given σ_U = 0, `simulate` with the yearly effect is
+  bit-identical to today's `simulate`, for every field.
+- [ ] **U is applied per path.** Given a noise-free model (σ = 0, φ = 0) and σ_U = 1, then the
+  simulated index sd equals the sd implied by U alone: index = Σ_t max(0, base − S − U). For an
+  all-heating season it is n_days · σ_U to Monte Carlo tolerance. The mean shifts only through
+  the HDD kink.
+- [ ] **Reproducible.** The same seed gives bit-identical results; U is drawn from the `~seed`
+  generator.
+- [ ] **API.**
+  - `POST /price` with `ou` reports `ou.model.yearlyEffect`, and its price equals the library's
+    `simulate` with the estimated effect, bit for bit.
+  - `POST /backtest` OU uses a per-target estimate from that target's training window, and
+    parity with `WalkForwardBacktest.run` still holds.
+  - Existing tests that pin OU numbers to the old model are updated to the new call (owner OK,
+    open question 3).
+- [ ] **London, recorded, not a pass criterion.** Re-run `runLondonBacktest` and record the
+  following before and after in PROGRESS and DEVELOPMENT-LOG:
+  - Jan and Nov–Mar OU coverage, mean CRPS and paired difference;
+  - the Nov–Mar variance ratio and σ_U for target 2024.
+
+  With the in-sample caution: the question was raised on these years.
+- [ ] All tests green, lint clean, Javadoc on public types; README, CHANGELOG, PROGRESS and
+  DEVELOPMENT-LOG updated; PROGRESS Open questions A and B closed.
+
+### Open questions
+1. **Always on, or a switch.** Recommended: always on for OU in `/price` and `/backtest`. It is
+   the model fix, and σ_U = 0 falls out where the data show no excess. Alternative: a request
+   flag `yearlyEffect` (default off), which keeps today's OU numbers and leaves the known bias
+   in by default.
+2. **Minimum seasons for an estimate.** Recommended: 10, as the detrended methods use; fewer
+   gives σ_U = 0. A variance from fewer than 10 points is too noisy (about ±45% at 10).
+   Alternative: 5.
+3. **Test changes.** Tests that pin OU numbers to today's model are mainly spec 006 amendment D's
+   OU parity, the 009b and backtest parity tests, and any exact OU values. Recommended: update
+   their expected path to the new call (library `simulate` with the estimated effect), with no
+   weakening. Approving this amendment approves those edits; the plan will list them.
+4. **Where U is estimated: the accrual months only, or the whole season block.** Recommended:
+   accrual days only (the contract's own months), consistent with what is priced. Alternative:
+   all days of each year, which mixes seasons.
+
+### Decision
+Owner OK 2026-12-03, all recommendations: always on for OU in `POST /price` and
+`POST /backtest`; at least 10 usable seasons, otherwise σ_U = 0; tests pinning today's OU numbers
+move to the new call (listed in the plan, no weakening); U estimated on the contract's accrual
+days only. PROGRESS question A (per-month trend) closed without change.
