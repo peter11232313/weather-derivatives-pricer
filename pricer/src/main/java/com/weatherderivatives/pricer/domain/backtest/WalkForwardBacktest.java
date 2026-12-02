@@ -82,6 +82,48 @@ public final class WalkForwardBacktest {
       OuSettings ou) {
     Objects.requireNonNull(contract, "contract");
     Objects.requireNonNull(temps, "temps");
+    checkArguments(contract, firstSeasonYear, firstTargetSeasonYear, lastTargetSeasonYear);
+
+    List<TargetOutcome> targets = new ArrayList<>();
+    for (int y = firstTargetSeasonYear; y <= lastTargetSeasonYear; y++) {
+      targets.add(target(contract, temps, firstSeasonYear, y, ou));
+    }
+    Map<Method, MethodSummary> summaries = new EnumMap<>(Method.class);
+    for (Method m : Method.values()) {
+      if (m != Method.OU || ou != null) {
+        summaries.put(m, summarise(targets, m));
+      }
+    }
+    return new BacktestResult(
+        contract,
+        firstSeasonYear,
+        firstTargetSeasonYear,
+        lastTargetSeasonYear,
+        Optional.ofNullable(ou),
+        targets,
+        summaries);
+  }
+
+  /**
+   * Checks the arguments of {@link #run} that need no data, so a caller can reject a request before
+   * loading any (spec 006 amendment E). {@link #run} calls it; the messages are {@code run}'s.
+   *
+   * @param contract the contract terms
+   * @param firstSeasonYear first training season of every target
+   * @param firstTargetSeasonYear first target season; at least {@value #MIN_TRAINING_SEASONS} after
+   *     {@code firstSeasonYear}
+   * @param lastTargetSeasonYear last target season
+   * @throws NullPointerException if {@code contract} is null
+   * @throws IllegalArgumentException if {@code firstTargetSeasonYear > lastTargetSeasonYear}, there
+   *     are fewer than {@value #MIN_TRAINING_SEASONS} training seasons, or a season year is outside
+   *     the supported date range (each names the argument and the values)
+   */
+  public static void checkArguments(
+      HddContract contract,
+      int firstSeasonYear,
+      int firstTargetSeasonYear,
+      int lastTargetSeasonYear) {
+    Objects.requireNonNull(contract, "contract");
     if (firstTargetSeasonYear > lastTargetSeasonYear) {
       throw new IllegalArgumentException(
           "firstTargetSeasonYear "
@@ -103,25 +145,6 @@ public final class WalkForwardBacktest {
     }
     requireInRange(contract, firstSeasonYear, "firstSeasonYear");
     requireInRange(contract, lastTargetSeasonYear, "lastTargetSeasonYear");
-
-    List<TargetOutcome> targets = new ArrayList<>();
-    for (int y = firstTargetSeasonYear; y <= lastTargetSeasonYear; y++) {
-      targets.add(target(contract, temps, firstSeasonYear, y, ou));
-    }
-    Map<Method, MethodSummary> summaries = new EnumMap<>(Method.class);
-    for (Method m : Method.values()) {
-      if (m != Method.OU || ou != null) {
-        summaries.put(m, summarise(targets, m));
-      }
-    }
-    return new BacktestResult(
-        contract,
-        firstSeasonYear,
-        firstTargetSeasonYear,
-        lastTargetSeasonYear,
-        Optional.ofNullable(ou),
-        targets,
-        summaries);
   }
 
   private static void requireInRange(HddContract contract, int seasonYear, String name) {
