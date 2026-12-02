@@ -1,6 +1,5 @@
 package com.weatherderivatives.pricer.adapter.in.web;
 
-import com.weatherderivatives.pricer.adapter.out.file.CityFileNotFoundException;
 import com.weatherderivatives.pricer.application.port.out.TemperatureSource;
 import com.weatherderivatives.pricer.config.PricerProperties;
 import com.weatherderivatives.pricer.domain.contract.ContractType;
@@ -282,12 +281,8 @@ public class PriceService {
   }
 
   private DailyTemps load(String city) {
-    try {
-      return source.load(city);
-    } catch (IllegalArgumentException | CityFileNotFoundException e) {
-      // Only around the load: an invalid name or a missing file is "no such city".
-      throw new CityNotFoundException("no data for city: " + city, e);
-    }
+    // The source reports an invalid name or a missing file as CityNotFoundException itself.
+    return source.load(city);
   }
 
   private static <T> T required(T value, String field) {
