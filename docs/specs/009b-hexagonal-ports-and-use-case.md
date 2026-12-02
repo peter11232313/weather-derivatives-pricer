@@ -44,9 +44,10 @@ In:
     6. city not configured;
     7. load;
     8. the library runs, whose argument errors become 400.
-  - The API limits move here from `OuRequest`: `DEFAULT_PATHS` 100,000, the minimum and maximum
-    paths, and `MAX_OU_FIT_YEARS` 100. `OuRequest` keeps its public constants as aliases, so
-    their values stay visible to the web layer.
+  - The API limits move to the inbound port, `PriceContractUseCase` (owner, at planning: an alias
+    in the web adapter pointing at the service would break A8): `DEFAULT_OU_PATHS` 100,000, the
+    minimum and maximum paths, and `MAX_OU_FIT_YEARS` 100. `OuRequest` keeps its public
+    constants as aliases, so their values stay visible to the web layer.
 - **Domain additions (`domain.pricing`).**
   - `LookAheadGuard.reject(OptionalInt target, int first, int last)`. The rule and its message
     move out of the service unchanged (DM2).
@@ -130,48 +131,53 @@ Out:
   12. unconfigured city;
   13. invalid city name;
   14. a season with a missing day (2024 Nov–Mar needs March 2025).
+
+  Added when the baseline was recorded (17 cases in all): 15, look-ahead plus a missing
+  `ou.seed` (order of checks); 16, the OK price; 17, a configured city with no data file
+  (`--pricer.settlement-currency.atlantis=GBP`), which reaches the adapter's translation over
+  HTTP. Case 13 is rejected earlier, by the currency check.
 - The library API is unchanged apart from these additions: `OuFitWindow`, `LookAheadGuard`, the
   public `OuVarianceRatio`, and `PricerException` as the new superclass of
   `TemperatureDataException`.
 
 ## Acceptance criteria
-- [ ] **Same behaviour, same answers.**
+- [x] **Same behaviour, same answers.**
   - The error matrix and the 8,508-byte price response are identical before and after.
   - `runLondonBacktest` prints the same tables (Jan OU 23.18, paired −2.35 ± 1.41).
   - All existing endpoint tests (`PriceEndpoint*Test`, `AssertNoFieldAnywhereTest`) pass with only
     `import` changes.
-- [ ] **`OuFitWindow`, known answers.** For London's contracts with `first` 1991 and `last` 2023:
+- [x] **`OuFitWindow`, known answers.** For London's contracts with `first` 1991 and `last` 2023:
   - Jan call, target 2024 → 1991-01-01..2023-12-31;
   - Nov–Mar, target 2024 → 1991-01-01..2023-12-31;
   - Nov–Mar, target 1990 (accrual ends 1991-03-31, inside the window) → 1991-04-01..2023-12-31;
   - Jan call, target 1990 (accrual ends 1990-01-31, before the window) → 1991-01-01..2023-12-31.
 
   The backtest's per-target window for target y is the same as before: `first-01-01..(y−1)-12-31`.
-- [ ] **One fit window.** `WalkForwardBacktest` and `PriceContractService` both call `OuFitWindow`,
+- [x] **One fit window.** `WalkForwardBacktest` and `PriceContractService` both call `OuFitWindow`,
   and no other class builds an OU fit window. `PriceServiceBacktestTest`, the parity test, still
   passes.
-- [ ] **Adapter translates its errors.** Given `ParquetTemperatureSource` on a temporary folder,
+- [x] **Adapter translates its errors.** Given `ParquetTemperatureSource` on a temporary folder,
   then:
   - an invalid name (`../x`) → `CityNotFoundException`, with the message `no data for city: ../x`
     and an `IllegalArgumentException` cause;
   - a missing file → `CityNotFoundException`, with a `CityFileNotFoundException` cause;
   - a corrupt file → `TemperatureDataException`, unchanged;
   - a good file → the same `DailyTemps` as `ParquetTemperatureLoader`.
-- [ ] **Order of checks kept.** A request that is both look-ahead and missing `ou.seed` reports the
+- [x] **Order of checks kept.** A request that is both look-ahead and missing `ou.seed` reports the
   look-ahead. A request with invalid `ou` and an unconfigured city reports the `ou` error without
   reading the source, as today's `PriceServiceTest` cases show.
-- [ ] **Exceptions.** `TemperatureDataException`, `CityNotFoundException` and
+- [x] **Exceptions.** `TemperatureDataException`, `CityNotFoundException` and
   `InvalidRequestException` are `PricerException`s in `domain.exception`. `ApiExceptionHandler`
   gives each the same status and body as before (the error matrix).
-- [ ] **ArchitectureTest.**
+- [x] **ArchitectureTest.**
   - A1–A10 pass on production classes, and each new rule (A6–A10) fails on its fixture, naming
     it.
   - The layout check passes. In particular, `adapter.in.web` holds no `PriceService`,
     `TemperatureSource`, `PricerProperties` or `TemperatureSourceConfig`, and the application
     layer has no Spring annotation.
-- [ ] **The core runs without Spring (TS1).** The use-case tests call `PriceContractService` with a
+- [x] **The core runs without Spring (TS1).** The use-case tests call `PriceContractService` with a
   fake `TemperatureSource` and no Spring context.
-- [ ] All tests green, spotless and javadoc clean. Javadoc on the new public types. ADR 0006,
+- [x] All tests green, spotless and javadoc clean. Javadoc on the new public types. ADR 0006,
   AGENTS.md, `java-style.md`, CHANGELOG, PROGRESS and DEVELOPMENT-LOG updated.
 
 ## Open questions
