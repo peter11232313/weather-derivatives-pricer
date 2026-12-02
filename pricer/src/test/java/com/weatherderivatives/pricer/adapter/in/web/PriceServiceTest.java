@@ -19,7 +19,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/** Unit tests of {@link PriceService} without Spring. */
+/**
+ * Unit tests of the price path without Spring: web mapper, use case, web mapper ({@link
+ * ApiTestSupport#price}; before spec 009b, {@code PriceService}).
+ */
 class PriceServiceTest {
 
   private static final TemperatureSource NO_DATA =
@@ -52,7 +55,7 @@ class PriceServiceTest {
     InvalidRequestException e =
         assertThrows(
             InvalidRequestException.class,
-            () -> new PriceService(NO_DATA, LONDON_GBP).price(negativeStrike));
+            () -> ApiTestSupport.price(NO_DATA, LONDON_GBP, negativeStrike));
 
     IllegalArgumentException cause = assertInstanceOf(IllegalArgumentException.class, e.getCause());
     assertEquals(cause.getMessage(), e.getMessage());
@@ -84,7 +87,7 @@ class PriceServiceTest {
     CityNotFoundException e =
         assertThrows(
             CityNotFoundException.class,
-            () -> new PriceService(mustNotRead, LONDON_GBP).price(paris));
+            () -> ApiTestSupport.price(mustNotRead, LONDON_GBP, paris));
 
     assertTrue(e.getMessage().contains("paris"), e.getMessage());
     assertTrue(e.getMessage().contains("london"), e.getMessage());
@@ -145,8 +148,7 @@ class PriceServiceTest {
 
     InvalidRequestException e =
         assertThrows(
-            InvalidRequestException.class,
-            () -> new PriceService(NO_DATA, LONDON_GBP).price(paris));
+            InvalidRequestException.class, () -> ApiTestSupport.price(NO_DATA, LONDON_GBP, paris));
 
     assertTrue(e.getMessage().contains(field), e.getMessage());
   }
@@ -160,7 +162,7 @@ class PriceServiceTest {
   void amendmentD_ac6_pathsAtBoundsOrDefault_passChecks_reachLoad(Integer paths) {
     PriceRequest london = ouRequest("london", 2001, 2010, 2011, new OuRequest(paths, 42L));
 
-    assertThrows(LoadReached.class, () -> new PriceService(REACHES_LOAD, LONDON_GBP).price(london));
+    assertThrows(LoadReached.class, () -> ApiTestSupport.price(REACHES_LOAD, LONDON_GBP, london));
   }
 
   @Test
@@ -175,8 +177,7 @@ class PriceServiceTest {
 
     InvalidRequestException e =
         assertThrows(
-            InvalidRequestException.class,
-            () -> new PriceService(NO_DATA, LONDON_GBP).price(window));
+            InvalidRequestException.class, () -> ApiTestSupport.price(NO_DATA, LONDON_GBP, window));
 
     assertTrue(e.getMessage().contains("firstSeasonYear"), e.getMessage());
     assertTrue(e.getMessage().contains("lastSeasonYear"), e.getMessage());
@@ -195,8 +196,7 @@ class PriceServiceTest {
 
     InvalidRequestException e =
         assertThrows(
-            InvalidRequestException.class,
-            () -> new PriceService(NO_DATA, LONDON_GBP).price(window));
+            InvalidRequestException.class, () -> ApiTestSupport.price(NO_DATA, LONDON_GBP, window));
 
     assertTrue(e.getMessage().contains("firstSeasonYear"), e.getMessage());
     assertTrue(e.getMessage().contains("lastSeasonYear"), e.getMessage());
@@ -206,14 +206,14 @@ class PriceServiceTest {
   void amendmentD_ac9_window100YearsWithOu_passesCap_reachesLoad() {
     PriceRequest window = ouRequest("london", 1901, 2000, 2001, new OuRequest(10, 42L));
 
-    assertThrows(LoadReached.class, () -> new PriceService(REACHES_LOAD, LONDON_GBP).price(window));
+    assertThrows(LoadReached.class, () -> ApiTestSupport.price(REACHES_LOAD, LONDON_GBP, window));
   }
 
   @Test
   void amendmentD_ac9_window101YearsWithoutOu_noCap_reachesLoad() {
     PriceRequest window = ouRequest("london", 1900, 2000, 2001, null);
 
-    assertThrows(LoadReached.class, () -> new PriceService(REACHES_LOAD, LONDON_GBP).price(window));
+    assertThrows(LoadReached.class, () -> ApiTestSupport.price(REACHES_LOAD, LONDON_GBP, window));
   }
 
   @Test
@@ -221,6 +221,6 @@ class PriceServiceTest {
     // an empty window is not longer than 100 years; the library reports the range after the load
     PriceRequest window = ouRequest("london", 2010, 2001, 2011, new OuRequest(10, 42L));
 
-    assertThrows(LoadReached.class, () -> new PriceService(REACHES_LOAD, LONDON_GBP).price(window));
+    assertThrows(LoadReached.class, () -> ApiTestSupport.price(REACHES_LOAD, LONDON_GBP, window));
   }
 }

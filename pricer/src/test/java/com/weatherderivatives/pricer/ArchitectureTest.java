@@ -3,25 +3,39 @@ package com.weatherderivatives.pricer;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.tngtech.archunit.core.domain.JavaAnnotation;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchRule;
 import com.weatherderivatives.archfixture.a1.domain.SpringAnnotatedDomain;
+import com.weatherderivatives.archfixture.a10.adapter.in.web.ConfigDependentController;
 import com.weatherderivatives.archfixture.a2.domain.AdapterDependentDomain;
 import com.weatherderivatives.archfixture.a3.domain.HiddenClockDomain;
 import com.weatherderivatives.archfixture.a4.domain.alpha.Alpha;
 import com.weatherderivatives.archfixture.a5.adapter.out.file.InboundDependentAdapter;
+import com.weatherderivatives.archfixture.a6.application.service.SpringAnnotatedService;
+import com.weatherderivatives.archfixture.a7.application.service.AdapterDependentService;
+import com.weatherderivatives.archfixture.a8.adapter.in.web.PortOutDependentController;
+import com.weatherderivatives.archfixture.a8.adapter.in.web.ServiceDependentController;
+import com.weatherderivatives.archfixture.a9.adapter.in.web.OutboundDependentController;
+import com.weatherderivatives.pricer.domain.exception.CityNotFoundException;
+import com.weatherderivatives.pricer.domain.exception.InvalidRequestException;
+import com.weatherderivatives.pricer.domain.exception.PricerException;
+import com.weatherderivatives.pricer.domain.exception.TemperatureDataException;
+import java.lang.reflect.Modifier;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZonedDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.UUID;
@@ -100,6 +114,82 @@ class ArchitectureTest {
           .should()
           .dependOnClassesThat()
           .resideInAPackage("..adapter.in..");
+
+  /** A6 (spec 009b): the application layer is framework-free. */
+  static final ArchRule A6_APPLICATION_FRAMEWORK_FREE =
+      noClasses()
+          .that()
+          .resideInAPackage("..application..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAnyPackage(
+              "org.springframework..", "jakarta..", "com.fasterxml.jackson..", "tools.jackson..");
+
+  /** A7, D1 (spec 009b): the application layer depends only inward. */
+  static final ArchRule A7_APPLICATION_DEPENDS_ONLY_INWARD =
+      noClasses()
+          .that()
+          .resideInAPackage("..application..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAnyPackage("..adapter..", "..config..")
+          .orShould()
+          .dependOnClassesThat()
+          .haveFullyQualifiedName(APPLICATION_CLASS);
+
+  /** A8, D4 (spec 009b): inbound adapters use inbound ports only. */
+  static final ArchRule A8_INBOUND_USES_INBOUND_PORTS_ONLY =
+      noClasses()
+          .that()
+          .resideInAPackage("..adapter.in..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAnyPackage("..application.service..", "..application.port.out..");
+
+  /** A9, D5 (second half, spec 009b): inbound adapters do not depend on outbound adapters. */
+  static final ArchRule A9_INBOUND_NOT_ON_OUTBOUND =
+      noClasses()
+          .that()
+          .resideInAPackage("..adapter.in..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAPackage("..adapter.out..");
+
+  /** A10, D6 (spec 009b): adapters do not use configuration. */
+  static final ArchRule A10_ADAPTERS_NOT_ON_CONFIG =
+      noClasses()
+          .that()
+          .resideInAPackage("..adapter..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAPackage("..config..");
+
+  /** Classes spec 009b puts in the hexagonal packages (string names, so this file compiles). */
+  private static final List<String> HEXAGONAL_CLASSES =
+      List.of(
+          ROOT + ".application.port.in.PriceContractUseCase",
+          ROOT + ".application.port.in.PriceContractCommand",
+          ROOT + ".application.port.in.PriceContractResult",
+          ROOT + ".application.port.out.TemperatureSource",
+          ROOT + ".application.service.PriceContractService",
+          ROOT + ".config.PricerProperties",
+          ROOT + ".config.PricingConfig",
+          ROOT + ".domain.pricing.OuFitWindow",
+          ROOT + ".domain.pricing.LookAheadGuard",
+          ROOT + ".domain.pricing.OuVarianceRatio",
+          ROOT + ".adapter.out.file.ParquetTemperatureSource",
+          ROOT + ".adapter.in.web.PriceWebMapper");
+
+  /** Simple names that spec 009b removes from {@code adapter.in.web}. */
+  private static final List<String> REMOVED_WEB_CLASSES =
+      List.of(
+          "PriceService",
+          "TemperatureSourceConfig",
+          "TemperatureSource",
+          "PricerProperties",
+          "OuVarianceRatio",
+          "CityNotFoundException",
+          "InvalidRequestException");
 
   private static JavaClasses production;
 
@@ -213,5 +303,129 @@ class ArchitectureTest {
   @Test
   void ac5_a5_outboundReferencingInbound_failsNamingFixture() {
     assertFailsNaming(A5_OUTBOUND_NOT_ON_INBOUND, fixtures("a5"), InboundDependentAdapter.class);
+  }
+
+  // --- Spec 009b AC7: rules A6-A10 pass on production -----------------------------------------
+
+  @Test
+  void ac7_a6_applicationFrameworkFree_passesOnProduction() {
+    A6_APPLICATION_FRAMEWORK_FREE.check(production);
+  }
+
+  @Test
+  void ac7_a7_applicationDependsOnlyInward_passesOnProduction() {
+    A7_APPLICATION_DEPENDS_ONLY_INWARD.check(production);
+  }
+
+  @Test
+  void ac7_a8_inboundUsesInboundPortsOnly_passesOnProduction() {
+    A8_INBOUND_USES_INBOUND_PORTS_ONLY.check(production);
+  }
+
+  @Test
+  void ac7_a9_inboundNotOnOutbound_passesOnProduction() {
+    A9_INBOUND_NOT_ON_OUTBOUND.check(production);
+  }
+
+  @Test
+  void ac7_a10_adaptersNotOnConfig_passesOnProduction() {
+    A10_ADAPTERS_NOT_ON_CONFIG.check(production);
+  }
+
+  // --- Spec 009b AC7: each new rule fails on its fixture --------------------------------------
+
+  @Test
+  void ac7_a6_springAnnotatedApplicationService_failsNamingFixture() {
+    assertFailsNaming(A6_APPLICATION_FRAMEWORK_FREE, fixtures("a6"), SpringAnnotatedService.class);
+  }
+
+  @Test
+  void ac7_a7_applicationReferencingAdapter_failsNamingFixture() {
+    assertFailsNaming(
+        A7_APPLICATION_DEPENDS_ONLY_INWARD, fixtures("a7"), AdapterDependentService.class);
+  }
+
+  @Test
+  void ac7_a8_controllerReferencingService_failsNamingFixture() {
+    assertFailsNaming(
+        A8_INBOUND_USES_INBOUND_PORTS_ONLY, fixtures("a8"), ServiceDependentController.class);
+  }
+
+  @Test
+  void ac7_a8_controllerReferencingPortOut_failsNamingFixture() {
+    assertFailsNaming(
+        A8_INBOUND_USES_INBOUND_PORTS_ONLY, fixtures("a8"), PortOutDependentController.class);
+  }
+
+  @Test
+  void ac7_a8_portInAndDomainFixture_passes() {
+    A8_INBOUND_USES_INBOUND_PORTS_ONLY.check(fixtures("a8ok"));
+  }
+
+  @Test
+  void ac7_a9_inboundReferencingOutbound_failsNamingFixture() {
+    assertFailsNaming(
+        A9_INBOUND_NOT_ON_OUTBOUND, fixtures("a9"), OutboundDependentController.class);
+  }
+
+  @Test
+  void ac7_a10_adapterReferencingConfig_failsNamingFixture() {
+    assertFailsNaming(A10_ADAPTERS_NOT_ON_CONFIG, fixtures("a10"), ConfigDependentController.class);
+  }
+
+  // --- Spec 009b AC7: hexagonal layout --------------------------------------------------------
+
+  @Test
+  void ac7_layout_hexagonalClassesInPlace_oldClassesGone() {
+    List<String> missing = new ArrayList<>();
+    for (String name : HEXAGONAL_CLASSES) {
+      if (!production.contain(name)) {
+        missing.add(name);
+      }
+    }
+    List<String> stillThere = new ArrayList<>();
+    for (String simpleName : REMOVED_WEB_CLASSES) {
+      String name = ROOT + ".adapter.in.web." + simpleName;
+      if (production.contain(name)) {
+        stillThere.add(name);
+      }
+    }
+    List<String> springAnnotated = new ArrayList<>();
+    for (JavaClass javaClass : production) {
+      String pkg = javaClass.getPackageName();
+      if (!pkg.equals(ROOT + ".application") && !pkg.startsWith(ROOT + ".application.")) {
+        continue;
+      }
+      List<JavaAnnotation<?>> annotations = new ArrayList<>(javaClass.getAnnotations());
+      javaClass.getMembers().forEach(m -> annotations.addAll(m.getAnnotations()));
+      for (JavaAnnotation<?> a : annotations) {
+        if (a.getRawType().getPackageName().startsWith("org.springframework")) {
+          springAnnotated.add(javaClass.getName() + " @" + a.getRawType().getName());
+        }
+      }
+    }
+    assertTrue(missing.isEmpty(), () -> "missing hexagonal classes: " + missing);
+    assertTrue(stillThere.isEmpty(), () -> "classes still in adapter.in.web: " + stillThere);
+    assertTrue(
+        springAnnotated.isEmpty(), () -> "Spring annotations in application: " + springAnnotated);
+  }
+
+  // --- Spec 009b AC6: exceptions --------------------------------------------------------------
+
+  @Test
+  void ac6_exceptions_arePricerExceptionsInDomainException() {
+    String domainException = ROOT + ".domain.exception";
+    assertTrue(Modifier.isAbstract(PricerException.class.getModifiers()), "PricerException");
+    assertTrue(RuntimeException.class.isAssignableFrom(PricerException.class));
+    assertEquals(domainException, PricerException.class.getPackageName());
+    for (Class<?> type :
+        List.of(
+            TemperatureDataException.class,
+            CityNotFoundException.class,
+            InvalidRequestException.class)) {
+      assertTrue(PricerException.class.isAssignableFrom(type), type::getName);
+      assertEquals(domainException, type.getPackageName(), type::getName);
+      assertFalse(Modifier.isAbstract(type.getModifiers()), type::getName);
+    }
   }
 }
