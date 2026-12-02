@@ -6,6 +6,7 @@ import static com.weatherderivatives.pricer.adapter.in.web.ApiTestSupport.postPr
 import static com.weatherderivatives.pricer.adapter.in.web.ApiTestSupport.workedExampleRequest;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
+import com.weatherderivatives.pricer.application.port.out.TemperatureSource;
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

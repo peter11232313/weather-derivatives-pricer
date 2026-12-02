@@ -1,4 +1,4 @@
-package com.weatherderivatives.pricer.adapter.in.web;
+package com.weatherderivatives.pricer.config;
 
 import java.nio.file.Path;
 import java.util.Map;

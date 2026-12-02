@@ -1,6 +1,8 @@
 package com.weatherderivatives.pricer.adapter.in.web;
 
 import com.weatherderivatives.pricer.adapter.out.file.CityFileNotFoundException;
+import com.weatherderivatives.pricer.application.port.out.TemperatureSource;
+import com.weatherderivatives.pricer.config.PricerProperties;
 import com.weatherderivatives.pricer.domain.contract.ContractType;
 import com.weatherderivatives.pricer.domain.contract.HddContract;
 import com.weatherderivatives.pricer.domain.exception.CityNotFoundException;

@@ -1,4 +1,4 @@
-package com.weatherderivatives.pricer.adapter.in.web;
+package com.weatherderivatives.pricer.application.port.out;
 
 import com.weatherderivatives.pricer.domain.index.DailyTemps;
 

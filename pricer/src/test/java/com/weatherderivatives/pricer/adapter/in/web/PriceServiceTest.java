@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.weatherderivatives.pricer.application.port.out.TemperatureSource;
+import com.weatherderivatives.pricer.config.PricerProperties;
 import com.weatherderivatives.pricer.domain.contract.ContractType;
 import com.weatherderivatives.pricer.domain.exception.CityNotFoundException;
 import com.weatherderivatives.pricer.domain.exception.InvalidRequestException;

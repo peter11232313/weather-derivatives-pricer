@@ -2,6 +2,7 @@ package com.weatherderivatives.pricer.adapter.in.web;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.weatherderivatives.pricer.config.PricerProperties;
 import com.weatherderivatives.pricer.domain.backtest.BacktestFixtures;
 import com.weatherderivatives.pricer.domain.backtest.BacktestResult;
 import com.weatherderivatives.pricer.domain.backtest.Forecast;
