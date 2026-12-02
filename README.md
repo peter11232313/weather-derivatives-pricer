@@ -273,7 +273,7 @@ forecast and score), the same numbers as `WalkForwardBacktest.run`. `ou` is opti
 the four season-based methods only); `paths` defaults to 20,000 and `paths × targets` may be
 at most 500,000, which bounds the request at about 30 s for London Nov–Mar from the jar
 (`java -jar build/libs/pricer-*.jar`). Under `./gradlew bootRun` the same request takes about
-2.5 times longer: Spring Boot starts that JVM with `-XX:TieredStopAtLevel=1` for a quick
+twice as long: Spring Boot starts that JVM with `-XX:TieredStopAtLevel=1` for a quick
 start, which leaves the Monte Carlo loop unoptimised. Errors follow `POST /price`: format and
 range errors (400) come before the city checks (404) and before any data are read; a missing
 day in a training or target season is a 422.
