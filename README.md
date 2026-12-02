@@ -269,7 +269,9 @@ curl -s -X POST http://127.0.0.1:8080/backtest -H 'Content-Type: application/jso
 The response gives `summaries` (one per method: bias ± standard error, RMSE, `coverage90`,
 mean CRPS, paired CRPS difference against `DETRENDED_NORMAL`; standard errors are null with a
 single target) and `targets` (each season's realised index and payoff and every method's
-forecast and score), the same numbers as `WalkForwardBacktest.run`. `ou` is optional (null:
+forecast and score), the same numbers as `WalkForwardBacktest.run`. Signs: a bias is forecast
+minus realised; a paired difference is the method's CRPS minus `DETRENDED_NORMAL`'s, so negative
+is better, and `DETRENDED_NORMAL`'s own row is 0 ± 0. `ou` is optional (null:
 the four season-based methods only); `paths` defaults to 20,000 and `paths × targets` may be
 at most 500,000, which bounds the request at about 30 s for London Nov–Mar from the jar
 (`java -jar build/libs/pricer-*.jar`). Under `./gradlew bootRun` the same request takes about

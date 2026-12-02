@@ -432,7 +432,7 @@ In:
     - `paths` defaults to 20,000 (spec 008 decision 3) and must be in 2..200,000, as in
       `POST /price`.
     - **Budget:** `paths × number of targets` must be at most 500,000, which bounds the request
-      time. London Nov–Mar with 23 targets × 20,000 paths takes about 25 s.
+      time. London Nov–Mar with 23 targets × 20,000 paths takes about 30 s from the jar.
     - The OU fit window of the last target, `firstSeasonYear..lastTargetSeasonYear − 1`, may span
       at most 100 calendar years, as in amendment D.
 - **Behaviour**: exactly `WalkForwardBacktest.run` (spec 008) on the city's data, with no new maths.
@@ -448,6 +448,9 @@ In:
     - `indexBiasHddDegC`, `indexBiasStdErrorHddDegC`;
     - `insideCount`, `coverage90`, `meanCrpsHddDegC`;
     - `pairedCrpsDiffHddDegC`, `pairedCrpsDiffStdErrorHddDegC`.
+
+    Signs: biases are forecast minus realised; the paired difference is the method's CRPS minus
+    DETRENDED_NORMAL's (negative is better; DETRENDED_NORMAL's own row is 0 ± 0).
 
     Standard errors are null with a single target.
   - `targets`, one object per target season in order:
