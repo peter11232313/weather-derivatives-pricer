@@ -480,21 +480,21 @@ Out:
 - Changes to `POST /price`.
 
 ### Acceptance criteria
-- [ ] **Parity.** Given a test-written file (2001–2030), a Jan call K 400 and `firstSeasonYear` 2001,
+- [x] **Parity.** Given a test-written file (2001–2030), a Jan call K 400 and `firstSeasonYear` 2001,
   targets 2011–2014, with `ou` {paths 2000, seed 7}, then every number in the response equals
   `WalkForwardBacktest.run` with the same arguments, field by field. That covers summaries,
   targets and forecasts, and the standard errors and paired differences too. The same holds
   without `ou`, and OU is then absent from `summaries` and from every `forecasts` list.
-- [ ] **Shape.** Given a valid request, then the response has exactly the top-level, summary,
+- [x] **Shape.** Given a valid request, then the response has exactly the top-level, summary,
   target and forecast field sets listed above. Methods appear in the stated order, and
   `coverage90` equals `insideCount / targetCount`.
-- [ ] **Single target.** Given `firstTargetSeasonYear` = `lastTargetSeasonYear`, then every
+- [x] **Single target.** Given `firstTargetSeasonYear` = `lastTargetSeasonYear`, then every
   `…StdError…` field is null and the other fields are numbers.
-- [ ] **Defaults and budget.**
+- [x] **Defaults and budget.**
   - Given `ou` without `paths`, then 20,000 paths are run and reported.
   - Given 26 targets × 20,000 paths (520,000), then 400 naming `paths`, the target count and
     the 500,000 budget. Given 25 targets × 20,000 (500,000), then it runs.
-- [ ] **Errors, before the data are read.** Given an unknown city, each of these gives its 400,
+- [x] **Errors, before the data are read.** Given an unknown city, each of these gives its 400,
   and the source is never read:
   - `firstTargetSeasonYear > lastTargetSeasonYear`;
   - 9 training seasons;
@@ -503,16 +503,16 @@ Out:
   - a budget overflow;
   - a fit window over 100 years;
   - an unknown field.
-- [ ] **Errors, after the load.** An unconfigured city gives 404; a configured city without a
+- [x] **Errors, after the load.** An unconfigured city gives 404; a configured city without a
   file gives 404 "no data for city: X"; a target season with a missing day gives 422, naming the
   season and the date.
-- [ ] **Reproducible.** The same request twice gives identical responses.
-- [ ] **London, recorded.** `POST /backtest` for London Jan K 400 (1991, targets 2001–2024, `ou`
+- [x] **Reproducible.** The same request twice gives identical responses.
+- [x] **London, recorded.** `POST /backtest` for London Jan K 400 (1991, targets 2001–2024, `ou`
   20,000 paths, seed 42) reproduces the spec 008 table in PROGRESS: OU mean CRPS 23.18, paired
   −2.35 ± 1.41, coverage 22/24. Checked manually and recorded in the PR.
-- [ ] **`POST /price` unchanged.** The spec 009b 17-case error matrix is byte-identical.
+- [x] **`POST /price` unchanged.** The spec 009b 17-case error matrix is byte-identical.
   `ArchitectureTest` passes, and its layout check also lists the new classes.
-- [ ] All tests green, spotless and javadoc clean. README ("Walk-forward backtest" gains an HTTP
+- [x] All tests green, spotless and javadoc clean. README ("Walk-forward backtest" gains an HTTP
   example), CHANGELOG, PROGRESS and DEVELOPMENT-LOG updated.
 
 ### Open questions
@@ -532,3 +532,17 @@ Out:
 Owner OK 2026-12-02, all recommendations: budget `paths × targets ≤ 500,000`; per-method
 arrays with a `method` field; a public `WalkForwardBacktest.checkArguments` that `run` calls;
 per-target detail always included.
+
+Planner findings (owner OK 2026-12-02, with the plan):
+5. Format checks mirror `POST /price` exactly: the contract's required fields, then its terms,
+   then the three season years (Scope step 1 listed required fields before terms).
+6. The response's `ou` is its own DTO (`BacktestOuDto`), reporting the paths actually run.
+7. Shared pieces instead of copies: `SettlementCurrencies` (application; services may not call
+   each other, AP9) and `ContractTermsRequest`/`ContractTermsMapper` (web). The OU path range
+   and fit cap are aliases of `PriceContractUseCase`'s constants.
+8. Without `ou` there is no budget: the run is bounded by the city's data (a season without
+   data stops it with a 422).
+
+Implementation note: London Nov–Mar (23 targets × 20,000 paths) takes about 30 s from the jar
+and about 64 s under `./gradlew bootRun`, whose JVM runs with `-XX:TieredStopAtLevel=1`;
+the README says so.

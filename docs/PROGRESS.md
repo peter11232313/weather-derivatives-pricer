@@ -1,6 +1,6 @@
 # Progress
 
-_Last updated: 2026-12-02_
+_Last updated: 2026-12-03_
 
 ## Done
 - **Spec 001 — HDD index engine**: merged to `main` via [PR #1](https://github.com/peter11232313/weather-derivatives-pricer/pull/1) (`733d5f3`). CI green on Linux.
@@ -67,7 +67,11 @@ _Last updated: 2026-12-02_
   - Jan call K400: burn £460.55 (se £100.85); normal £464.90 (μ 413.1, σ 39.8, G1 0.38); detrended slope −0.0007 ± 0.024 °C/yr (t −0.03), burn £463.76 / normal £468.59; **OU £346.61** (± £1.58; index mean 401.1, 5–95% 331.6–470.4), variance ratio 1.12 (in band). Realised Jan 2024 (out of sample): index 414.7, payoff £294.
   - Nov–Mar call K1800: burn £1,272.55 (se £314.81); normal £1,293.79 (μ 1,826.0, σ 126.9, G1 0.44); detrended slope +0.0236 ± 0.0151 °C/yr (t 1.56), burn £721.09 / normal £665.44; **OU £396.11** (± £2.60; index mean 1,752.0, 5–95% 1,590.6–1,914.2), **variance ratio 0.65 (out of band)**.
   - OU fit 1991-01-01..2023-12-31: 12,053 days, 12,052 pairs; φ 0.778 (κ 0.25/day); σ_m 1.46–1.85 °C (highest in winter); trend +0.030 °C/yr; residual lag-1 0.08. 2.6 s (Jan) and 8.6 s (Nov–Mar) per request.
-- **Spec 009b — hexagonal ports, use case and configuration**: on branch `feat/009b-hexagonal-ports-and-use-case`.
+- **Spec 006 amendment E — `POST /backtest`**: on branch `feat/006e-backtest-endpoint`.
+  - `RunBacktestUseCase` (port.in; 20,000 default paths, budget `paths × targets ≤ 500,000`), Spring-free `RunBacktestService` (a `@Bean`), `BacktestController` + `BacktestWebMapper` + DTOs; shared `SettlementCurrencies` and `ContractTermsMapper`; library `WalkForwardBacktest.checkArguments` (called by `run`).
+  - 877 Java tests green (804 unchanged + 73 new); spotless + javadoc clean; 10/10 criteria ticked.
+  - London over HTTP reproduces the spec 008 tables exactly (Jan OU 23.18, −2.35 ± 1.41, 22/24; Nov–Mar 81.99, −1.09 ± 7.73). `POST /price` 17-case matrix byte-identical. Timing: Nov–Mar 30 s from the jar, 64 s under `bootRun` (C1-only JVM).
+- **Spec 009b — hexagonal ports, use case and configuration**: merged via [PR #35](https://github.com/peter11232313/weather-derivatives-pricer/pull/35).
   - `application.port.in` (`PriceContractUseCase` with the OU limits, command, result), `application.port.out.TemperatureSource`, Spring-free `PriceContractService` (a `@Bean` in `config.PricingConfig`), `PriceWebMapper`, `ParquetTemperatureSource` (404 translation moved into the adapter), `OuFitWindow` (one fit window for the API and the backtest) and `LookAheadGuard` in the domain, `PricerException` base. `PriceService` and `TemperatureSourceConfig` removed. ADR 0006 breaches 1–9 fixed.
   - 804 Java tests green (718 unchanged names + 86 new); spotless + javadoc clean; 9/9 criteria ticked. ArchitectureTest A6–A10 with fixtures.
   - No behaviour change: 17-case error matrix (status + body) and the 8,508-byte `POST /price` response byte-identical to main; `runLondonBacktest` identical.
@@ -90,10 +94,9 @@ _Last updated: 2026-12-02_
 
 ## Next
 1. Owner to decide on the OU findings (Open questions), now with the spec 008 backtest as evidence: the Jan trend gap is not supported as a weakness; the Nov–Mar variance shortfall is suggested (OU coverage 0.74) but not proven. Any OU change can be re-scored with `runLondonBacktest`.
-2. Expose the backtest as `POST /backtest` (spec 006 amendment E), if wanted.
-3. ERA5-vs-Met Office station bias check (needs observed Heathrow data).
-4. Extend the London data past 2024 (ERA5T for the latest months) for a live 2026/27 price.
-5. Later: Bean Validation and `ProblemDetail` (ADR 0006 deviations 5–6, an API change); CDD index, collars/strips; kernel-density amendment to spec 005; harmonic σ or conditional start for the OU model.
+2. ERA5-vs-Met Office station bias check (needs observed Heathrow data).
+3. Extend the London data past 2024 (ERA5T for the latest months) for a live 2026/27 price.
+4. Later: Bean Validation and `ProblemDetail` (ADR 0006 deviations 5–6, an API change); CDD index, collars/strips; kernel-density amendment to spec 005; harmonic σ or conditional start for the OU model.
 
 ## Open questions
 **First real London prices (2026-11-29; owner to decide)**
