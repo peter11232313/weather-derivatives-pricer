@@ -33,4 +33,5 @@ public record PriceRequest(
     Integer firstSeasonYear,
     Integer lastSeasonYear,
     Integer targetSeasonYear,
-    OuRequest ou) {}
+    OuRequest ou)
+    implements ContractTermsRequest {}
