@@ -126,6 +126,10 @@ In (library, `domain.pricing`, plus the API and backtest wiring):
   - σ_U² = max(0, observed − AR-implied).
   - With fewer than `MIN_SEASONS` usable seasons (open question 2), σ_U = 0 and `seasonCount`
     says why.
+  - **Exact-fit rule** (decision, 2026-12-03): if √`observedVarianceC2` ≤
+    `OuModelFit.EXACT_FIT_RELATIVE_RMS` × the RMS of T over the used accrual days, σ_U = 0, as
+    the fit's own exact-fit rule. Rounding noise on noise-free data then gives exactly 0, not
+    about 1e-15. The variances are reported in every case.
 - **Simulation.**
   - `OuSimulation.simulate(model, contract, target, paths, seed, yearlyEffect)` adds U per path.
   - U comes from a **second** generator, `L64X128MixRandom` seeded with `~seed` (bitwise not),
@@ -161,8 +165,10 @@ Out:
   σ²/(1 − φ²) · [n + 2Σ_{k=1}^{n−1}(n − k)φ^k]/n² for a constant σ, n = 1..60, to 1e-12.
 - [ ] **Estimate on simulated data.** Given 60 years simulated from a known model, the AR(1) of
   London's φ and σ plus a true yearly effect σ_U = 1.0 °C (fixed seed), then the estimate is
-  within 1.0 ± 3 standard errors. Given the same model with σ_U = 0, the estimate is at most
-  0.3 °C. The seed is fixed before the first run; if this fails, escalate.
+  within 1.0 ± 3 standard errors. Given the same model with σ_U = 0 on a Nov–Mar contract
+  (59 seasons), σ̂_U² ≤ 3·SE(observed variance), with the SE computed in the test from the true
+  model (V·√(2/58), about 0.24 °C²). The seed is fixed before the first run; if this fails,
+  escalate.
 - [ ] **Seasons used.** Given a fit window with one season missing a day, that season is skipped
   and `seasonCount` is one lower. A season crossing the window's end is not used.
 - [ ] **σ_U = 0 is today's model.** Given σ_U = 0, `simulate` with the yearly effect is
@@ -210,3 +216,13 @@ Owner OK 2026-12-03, all recommendations: always on for OU in `POST /price` and
 `POST /backtest`; at least 10 usable seasons, otherwise σ_U = 0; tests pinning today's OU numbers
 move to the new call (listed in the plan, no weakening); U estimated on the contract's accrual
 days only. PROGRESS question A (per-month trend) closed without change.
+
+Planner findings (owner OK 2026-12-03):
+5. The σ_U = 0 test bound "≤ 0.3 °C" would fail by chance about 40% of the time (January) or 12%
+   (Nov–Mar). It is replaced by a Nov–Mar test with σ̂_U² ≤ 3·SE(observed variance), the SE
+   computed from the true model; same approach as spec 007 decision 4.
+6. Exact-fit rule: σ_U = 0 when the observed spread is at rounding level (Scope, Estimation),
+   so noise-free data keep bit-identical OU paths.
+7. The fitted φ and σ absorb part of a yearly effect, so σ̂_U is biased low; small when U sits
+   only on the accrual days, larger on real data. In-sample, AR-implied + σ_U² still matches
+   the observed variance. The README says so.
