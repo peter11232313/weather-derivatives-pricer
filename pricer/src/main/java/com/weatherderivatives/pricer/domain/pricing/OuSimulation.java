@@ -66,6 +66,57 @@ public final class OuSimulation {
   }
 
   /**
+   * Prices with a yearly random effect (spec 007 amendment A): each path draws one shift U ~ N(0,
+   * σ_U²) and adds it to every accrual day; σ_U = 0 gives exactly {@link #price}.
+   *
+   * @param model the fitted model
+   * @param contract the contract
+   * @param targetSeasonYear the season to price
+   * @param paths number of paths
+   * @param seed random seed
+   * @param yearlyEffect the yearly effect; {@link OuYearlyEffect#NONE} for spec 007's model
+   * @return the result
+   * @throws NullPointerException if an argument is null
+   * @throws IllegalArgumentException as {@link #price(OuModel, HddContract, int, int, long)}
+   */
+  public static OuSimulationResult price(
+      OuModel model,
+      HddContract contract,
+      int targetSeasonYear,
+      int paths,
+      long seed,
+      OuYearlyEffect yearlyEffect) {
+    return simulate(model, contract, targetSeasonYear, paths, seed, yearlyEffect).result();
+  }
+
+  /**
+   * Simulates with a yearly random effect (spec 007 amendment A). U is drawn once per path, at the
+   * start of the path, from a second {@code L64X128MixRandom} created with {@code ~seed}, so the X
+   * paths are unchanged; with σ_U = 0 no second generator is made and the result equals {@link
+   * #simulate(OuModel, HddContract, int, int, long)} bit for bit.
+   *
+   * @param model the fitted model
+   * @param contract the contract
+   * @param targetSeasonYear the season to price
+   * @param paths number of paths
+   * @param seed random seed
+   * @param yearlyEffect the yearly effect; {@link OuYearlyEffect#NONE} for spec 007's model
+   * @return the result and the sorted path indices
+   * @throws NullPointerException if an argument is null
+   * @throws IllegalArgumentException as {@link #price(OuModel, HddContract, int, int, long)}
+   */
+  public static OuSimulationPaths simulate(
+      OuModel model,
+      HddContract contract,
+      int targetSeasonYear,
+      int paths,
+      long seed,
+      OuYearlyEffect yearlyEffect) {
+    Objects.requireNonNull(yearlyEffect, "yearlyEffect");
+    return simulateCore(model, contract, targetSeasonYear, paths, seed, yearlyEffect);
+  }
+
+  /**
    * Prices {@code contract} shifted to {@code targetSeasonYear}, as {@link #price}, and also keeps
    * every path's settlement index (spec 008: the backtest scores the whole simulated distribution).
    * {@code simulate(..).result()} equals {@code price(..)} with the same arguments, bit for bit.
@@ -83,6 +134,16 @@ public final class OuSimulation {
    */
   public static OuSimulationPaths simulate(
       OuModel model, HddContract contract, int targetSeasonYear, int paths, long seed) {
+    return simulate(model, contract, targetSeasonYear, paths, seed, OuYearlyEffect.NONE);
+  }
+
+  private static OuSimulationPaths simulateCore(
+      OuModel model,
+      HddContract contract,
+      int targetSeasonYear,
+      int paths,
+      long seed,
+      OuYearlyEffect yearlyEffect) {
     Objects.requireNonNull(model, "model");
     Objects.requireNonNull(contract, "contract");
     if (paths < 1 || paths > MAX_PATHS) {
@@ -116,15 +177,20 @@ public final class OuSimulation {
     double startSdC = model.sigmaC(dayBefore.getMonth()) / Math.sqrt(1 - phi * phi);
 
     RandomGenerator rng = RandomGeneratorFactory.of(GENERATOR).create(seed);
+    double sigmaUC = yearlyEffect.sigmaUC();
+    boolean withU = sigmaUC > 0;
+    // A separate stream for U (amendment A), so the X paths are those of spec 007's model.
+    RandomGenerator rngU = withU ? RandomGeneratorFactory.of(GENERATOR).create(~seed) : null;
     double[] index = new double[paths];
     double[] payoff = new double[paths];
     List<DailyTemp> path = new ArrayList<>(days);
     for (int p = 0; p < paths; p++) {
       path.clear();
+      double u = withU ? sigmaUC * rngU.nextGaussian() : 0.0;
       double x = startSdC * rng.nextGaussian();
       for (int i = 0; i < days; i++) {
         x = phi * x + sigmaC[i] * rng.nextGaussian();
-        double tempC = seasonalC[i] + x;
+        double tempC = withU ? seasonalC[i] + u + x : seasonalC[i] + x;
         path.add(new DailyTemp(dates[i], tempC, tempC));
       }
       index[p] = SettlementIndex.indexHddDegC(season, path);
