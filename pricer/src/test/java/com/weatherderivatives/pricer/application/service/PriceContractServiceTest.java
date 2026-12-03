@@ -21,11 +21,13 @@ import com.weatherderivatives.pricer.domain.index.DailyTemps;
 import com.weatherderivatives.pricer.domain.pricing.DetrendedBurnAnalysis;
 import com.weatherderivatives.pricer.domain.pricing.IndexDistributionAnalysis;
 import com.weatherderivatives.pricer.domain.pricing.IndexDistributionResult;
+import com.weatherderivatives.pricer.domain.pricing.OuFitWindow;
 import com.weatherderivatives.pricer.domain.pricing.OuModel;
 import com.weatherderivatives.pricer.domain.pricing.OuModelFit;
 import com.weatherderivatives.pricer.domain.pricing.OuSimulation;
 import com.weatherderivatives.pricer.domain.pricing.OuSimulationResult;
 import com.weatherderivatives.pricer.domain.pricing.OuVarianceRatio;
+import com.weatherderivatives.pricer.domain.pricing.OuYearlyEffect;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -430,8 +432,15 @@ class PriceContractServiceTest {
 
     PriceContractResult.Ou ou = r.ou().orElseThrow();
     OuModel model = OuModelFit.fit(temps, LocalDate.of(1991, 1, 1), LocalDate.of(2005, 12, 31));
-    OuSimulationResult sim = OuSimulation.price(model, jan, 2006, 1_000, 42L);
+    OuYearlyEffect effect =
+        OuYearlyEffect.estimate(
+            model,
+            temps,
+            new OuFitWindow(LocalDate.of(1991, 1, 1), LocalDate.of(2005, 12, 31)),
+            jan);
+    OuSimulationResult sim = OuSimulation.price(model, jan, 2006, 1_000, 42L, effect);
     assertEquals(model, ou.model());
+    assertEquals(effect, ou.yearlyEffect());
     assertEquals(sim, ou.simulation());
     Double ratio = OuVarianceRatio.ratio(sim.sdIndexHddDegC(), normal.sdIndexHddDegC());
     assertEquals(OptionalDouble.of(ratio), ou.varianceRatio());

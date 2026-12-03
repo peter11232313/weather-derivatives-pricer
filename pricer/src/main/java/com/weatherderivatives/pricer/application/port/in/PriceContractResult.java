@@ -4,6 +4,7 @@ import com.weatherderivatives.pricer.domain.pricing.DetrendedBurnResult;
 import com.weatherderivatives.pricer.domain.pricing.IndexDistributionResult;
 import com.weatherderivatives.pricer.domain.pricing.OuModel;
 import com.weatherderivatives.pricer.domain.pricing.OuSimulationResult;
+import com.weatherderivatives.pricer.domain.pricing.OuYearlyEffect;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalDouble;
@@ -60,6 +61,7 @@ public record PriceContractResult(
    * OU simulation price and its diagnostics.
    *
    * @param model the fitted model
+   * @param yearlyEffect the yearly random effect used (spec 007 amendment A)
    * @param simulation the simulation result
    * @param varianceRatio simulated over detrended-normal index variance; empty when the historical
    *     sd is 0
@@ -67,6 +69,7 @@ public record PriceContractResult(
    */
   public record Ou(
       OuModel model,
+      OuYearlyEffect yearlyEffect,
       OuSimulationResult simulation,
       OptionalDouble varianceRatio,
       boolean varianceRatioWithinBand) {
@@ -78,6 +81,7 @@ public record PriceContractResult(
      */
     public Ou {
       Objects.requireNonNull(model, "model");
+      Objects.requireNonNull(yearlyEffect, "yearlyEffect");
       Objects.requireNonNull(simulation, "simulation");
       Objects.requireNonNull(varianceRatio, "varianceRatio");
     }

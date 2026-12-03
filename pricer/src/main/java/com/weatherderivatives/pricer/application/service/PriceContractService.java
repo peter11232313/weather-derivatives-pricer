@@ -20,6 +20,7 @@ import com.weatherderivatives.pricer.domain.pricing.OuModelFit;
 import com.weatherderivatives.pricer.domain.pricing.OuSimulation;
 import com.weatherderivatives.pricer.domain.pricing.OuSimulationResult;
 import com.weatherderivatives.pricer.domain.pricing.OuVarianceRatio;
+import com.weatherderivatives.pricer.domain.pricing.OuYearlyEffect;
 import java.time.DateTimeException;
 import java.util.Map;
 import java.util.Objects;
@@ -122,13 +123,16 @@ public final class PriceContractService implements PriceContractUseCase {
     } catch (IllegalArgumentException e) {
       throw new TemperatureDataException(e.getMessage(), e);
     }
+    // The yearly random effect on the same window (spec 007 amendment A).
+    OuYearlyEffect effect = OuYearlyEffect.estimate(model, temps, window, contract);
     int paths = ouPaths(options);
     long seed = options.seed().getAsLong();
     OuSimulationResult r =
-        clientErrors(() -> OuSimulation.price(model, contract, target, paths, seed));
+        clientErrors(() -> OuSimulation.price(model, contract, target, paths, seed, effect));
     Double ratio = OuVarianceRatio.ratio(r.sdIndexHddDegC(), historicalSdIndexHddDegC);
     return new PriceContractResult.Ou(
         model,
+        effect,
         r,
         ratio == null ? OptionalDouble.empty() : OptionalDouble.of(ratio),
         OuVarianceRatio.withinBand(ratio));

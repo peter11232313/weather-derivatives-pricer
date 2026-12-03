@@ -384,6 +384,19 @@ How to read the numbers:
 - `ou.stdErrorGbp` = payoff sd / √paths is **Monte Carlo noise only**, not model or parameter
   uncertainty; about ±2 standard errors is a 95% band. The same seed gives the same result on
   the same JVM; another seed moves the price by about one standard error.
+- **Yearly random effect** (spec 007 amendment A): each simulated season also gets one random
+  shift U ~ N(0, σ_U²) on every accrual day, because a daily AR(1) forgets in days and so misses
+  that a cold winter tends to stay cold. σ_U is estimated per contract on the fit window: the
+  variance of the historical season-mean deseasonalised temperature minus the part the AR(1)
+  already explains (`ou.model.yearlyEffect`: `observedVarianceC2`, `arImpliedVarianceC2`,
+  `seasonCount`, `sigmaUC`). It is 0 with fewer than 10 usable seasons or no excess (London
+  January: observed 1.74 < AR-implied 1.84 °C²), and about 0.49 °C on London Nov–Mar
+  1991–2023. The fitted φ and σ absorb part of a true yearly effect, so σ_U tends to be
+  estimated low. σ_U is itself uncertain: with 32 seasons the observed variance has a standard
+  error of about 25% of its value (√(2/31)), so London Nov–Mar's σ_U of 0.49 °C is roughly
+  0.26–0.64 °C at ±1 SE, and the Nov–Mar 2024 OU price carries about ±£60–70 of that
+  uncertainty, far more than `ou.stdErrorGbp`. In-sample the variance ratio then lands near 1
+  almost by construction; the walk-forward backtest is the evidence.
 - `ou.varianceRatio` = (`ou.sdIndexHddDegC` / `detrended.normal.sdIndexHddDegC`)², simulated over
   detrended historical index variance (`null` when the historical sd is 0). Daily AR(1) models
   often miss year-to-year persistence and understate the season variance, so a ratio below 0.8

@@ -331,6 +331,18 @@ Contents
 | 5s.6 | Review round 1 (code PASS): wrapping the whole `WalkForwardBacktest.run` in `clientErrors` turns an internal IAE into a 400. | Kept, as the amendment and plan say and as `/price` does (its service wraps every library run). After `checkArguments` no client-caused IAE is known inside `run`, so this only decides how a future library bug is reported; revisit with `/price` if the policy changes. The budget and fit-year checks join /price's OU limit checks on the "move to the domain (AP5)" list (5r.7). HTTP tests prove AC5's ordering (400 not 404 for an unconfigured city); the service tests prove "source never read" directly. |
 | 5s.5 | Is the served backtest the library's? | Endpoint tests compare every JSON number with a direct `WalkForwardBacktest.run`; the London HTTP run reproduces the spec 008 tables to the printed digits for both contracts. |
 
+## 5t. Spec 007 amendment A — OU yearly random effect (2026-12-03)
+
+| # | Difficulty / question | Resolution and rationale |
+| --- | --- | --- |
+| 5t.1 | The two OU questions from the first London prices. | Owner, with the backtest as evidence: the Jan trend question is closed without change (OU had the best Jan CRPS over 24 targets); the Nov–Mar variance shortfall gets a model fix, a yearly random effect, rather than a warning only or a slow second AR component. |
+| 5t.2 | How to size U without tuning on backtest scores? | Method of moments per contract on the fit window: observed variance of the season-mean deseasonalised temperature minus the exact AR(1)-implied variance of that mean (O(n) covariance recursion with the stationary start the simulation uses). Never chosen by score. |
+| 5t.3 | The spec's null test ("σ̂_U ≤ 0.3 °C when the truth is 0") would fail by chance ~40% (Jan) or ~12% (Nov–Mar) of the time. | Owner: Nov–Mar with σ̂_U² ≤ 3·SE(observed variance), SE from the true model. Both recovery tests passed on their first run with seeds fixed beforehand. |
+| 5t.4 | Noise-free data gave σ_U ≈ 1e-15, breaking bit-identity. | Owner: an exact-fit rule mirroring `OuModelFit`'s, so rounding-level spread gives exactly 0. |
+| 5t.5 | Keeping today's OU numbers when there is no effect. | U comes from a second `L64X128MixRandom(~seed)` created only when σ_U > 0; the X stream is untouched. London Jan (σ_U 0) and all 9-season cases price exactly as before; the `/price` OK response differs only by the new `yearlyEffect` field. |
+| 5t.6 | Result on London. | Nov–Mar σ_U 0.49 °C, ratio 0.65 → 1.01 (near-identity in-sample), OU 2024 £396 → £573. Out of sample: Nov–Mar coverage 0.74 → 0.78, CRPS 81.99 → 80.86, paired −1.09 → −2.23 ± 7.35 (still within noise); Jan unchanged. Modest, in the expected direction; the in-sample caution stands because the question came from these years. |
+| 5t.7 | Review round 1 (code PASS, quant PASS). | Code: the AC7 wiring tests now also assert σ_U > 0 (strengthens only). Quant reproduced σ_U in Python from the parquet file (Nov–Mar 0.48648, Jan 0) and the £573 price from the sd change, confirmed the estimator, the O(n) recursion and the test bounds, and asked for σ_U's uncertainty (±1 SE ≈ 0.26–0.64 °C, about ±£60–70 on the price) and "within noise" outside the log; both added to README, spec and PROGRESS. |
+
 ## 6. Workflow lessons
 
 - **Tests first, always.** A red commit precedes every implementation; tests are never weakened. Reviews only ever added tests.
@@ -366,6 +378,7 @@ Contents
 | Hexagonal architecture for `pricer/`, with 8 deviations; migration in specs 009a/009b | [ADR 0006](decisions/0006-hexagonal-architecture.md), `docs/architecture.md` |
 | Use case `PriceContractUseCase` (OU limits on the port), Spring-free service as a `@Bean`, names `TemperatureSource`/`CityNotFoundException`/`InvalidRequestException` kept, one `OuFitWindow` | spec 009b, ADR 0006 |
 | `POST /backtest`: budget `paths × targets ≤ 500,000`, per-method arrays, `checkArguments` before the load, per-target detail always | spec 006 amendment E |
+| OU yearly random effect, always on, σ_U by method of moments per contract (≥ 10 seasons, exact-fit rule), U from a `~seed` generator; per-month trend rejected | spec 007 amendment A |
 
 ## 8. Still open
 

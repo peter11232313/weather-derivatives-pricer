@@ -13,6 +13,7 @@ import com.weatherderivatives.pricer.domain.pricing.OuModelFit;
 import com.weatherderivatives.pricer.domain.pricing.OuSimulation;
 import com.weatherderivatives.pricer.domain.pricing.OuSimulationPaths;
 import com.weatherderivatives.pricer.domain.pricing.OuSimulationResult;
+import com.weatherderivatives.pricer.domain.pricing.OuYearlyEffect;
 import com.weatherderivatives.pricer.domain.pricing.SeasonOutcome;
 import java.time.DateTimeException;
 import java.time.LocalDate;
@@ -245,7 +246,10 @@ public final class WalkForwardBacktest {
               + e.getMessage(),
           e);
     }
-    OuSimulationPaths paths = OuSimulation.simulate(model, contract, y, ou.paths(), ou.seed() + y);
+    // The yearly random effect on this target's training window only (spec 007 amendment A).
+    OuYearlyEffect effect = OuYearlyEffect.estimate(model, temps, window, contract);
+    OuSimulationPaths paths =
+        OuSimulation.simulate(model, contract, y, ou.paths(), ou.seed() + y, effect);
     OuSimulationResult r = paths.result();
     double q05 = r.indexQ05HddDegC();
     double q95 = r.indexQ95HddDegC();
