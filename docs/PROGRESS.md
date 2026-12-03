@@ -67,7 +67,11 @@ _Last updated: 2026-12-03_
   - Jan call K400: burn £460.55 (se £100.85); normal £464.90 (μ 413.1, σ 39.8, G1 0.38); detrended slope −0.0007 ± 0.024 °C/yr (t −0.03), burn £463.76 / normal £468.59; **OU £346.61** (± £1.58; index mean 401.1, 5–95% 331.6–470.4), variance ratio 1.12 (in band). Realised Jan 2024 (out of sample): index 414.7, payoff £294.
   - Nov–Mar call K1800: burn £1,272.55 (se £314.81); normal £1,293.79 (μ 1,826.0, σ 126.9, G1 0.44); detrended slope +0.0236 ± 0.0151 °C/yr (t 1.56), burn £721.09 / normal £665.44; **OU £396.11** (± £2.60; index mean 1,752.0, 5–95% 1,590.6–1,914.2), **variance ratio 0.65 (out of band)**.
   - OU fit 1991-01-01..2023-12-31: 12,053 days, 12,052 pairs; φ 0.778 (κ 0.25/day); σ_m 1.46–1.85 °C (highest in winter); trend +0.030 °C/yr; residual lag-1 0.08. 2.6 s (Jan) and 8.6 s (Nov–Mar) per request.
-- **Spec 006 amendment E — `POST /backtest`**: on branch `feat/006e-backtest-endpoint`.
+- **Spec 007 amendment A — OU yearly random effect**: on branch `feat/007a-ou-yearly-effect`.
+  - `OuYearlyEffect` (method of moments per contract on the fit window, exact AR(1)-implied variance, ≥ 10 seasons, exact-fit rule), `OuSimulation` overloads (U per path from a `~seed` generator; σ_U = 0 bit-identical), wired into `POST /price` (`ou.model.yearlyEffect`) and the backtest (per target).
+  - 1,141 Java tests green (877 before + 264 new incl. 240 parameterized); recovery tests on 59 simulated Nov–Mar seasons pass with seeds fixed before the first run. Four existing tests moved to the new call (owner OK).
+  - London: Nov–Mar 2024 σ_U 0.49 °C, variance ratio 0.65 → 1.01, OU £396 → £573; Jan σ_U 0 (no excess). Walk-forward Nov–Mar OU coverage 0.74 → 0.78, CRPS 81.99 → 80.86, paired −1.09 → −2.23 ± 7.35; Jan unchanged within noise. `/price` error matrix byte-identical; the OK case differs only by the new field.
+- **Spec 006 amendment E — `POST /backtest`**: merged via [PR #36](https://github.com/peter11232313/weather-derivatives-pricer/pull/36).
   - `RunBacktestUseCase` (port.in; 20,000 default paths, budget `paths × targets ≤ 500,000`), Spring-free `RunBacktestService` (a `@Bean`), `BacktestController` + `BacktestWebMapper` + DTOs; shared `SettlementCurrencies` and `ContractTermsMapper`; library `WalkForwardBacktest.checkArguments` (called by `run`).
   - 877 Java tests green (804 unchanged + 73 new); spotless + javadoc clean; 10/10 criteria ticked.
   - London over HTTP reproduces the spec 008 tables exactly (Jan OU 23.18, −2.35 ± 1.41, 22/24; Nov–Mar 81.99, −1.09 ± 7.73). `POST /price` 17-case matrix byte-identical. Timing: Nov–Mar 30 s from the jar, 64 s under `bootRun` (C1-only JVM).
@@ -93,15 +97,15 @@ _Last updated: 2026-12-03_
   - Owner OKs: four existing-test edits (field sets gain `ou`, trailing `null`); `paths` 1 moved to the rejected cases.
 
 ## Next
-1. Owner to decide on the OU findings (Open questions), now with the spec 008 backtest as evidence: the Jan trend gap is not supported as a weakness; the Nov–Mar variance shortfall is suggested (OU coverage 0.74) but not proven. Any OU change can be re-scored with `runLondonBacktest`.
-2. ERA5-vs-Met Office station bias check (needs observed Heathrow data).
-3. Extend the London data past 2024 (ERA5T for the latest months) for a live 2026/27 price.
-4. Later: Bean Validation and `ProblemDetail` (ADR 0006 deviations 5–6, an API change); CDD index, collars/strips; kernel-density amendment to spec 005; harmonic σ or conditional start for the OU model.
+1. ERA5-vs-Met Office station bias check (needs observed Heathrow data).
+2. Extend the London data past 2024 (ERA5T for the latest months) for a live 2026/27 price.
+3. Later: Bean Validation and `ProblemDetail` (ADR 0006 deviations 5–6, an API change); CDD index, collars/strips; kernel-density amendment to spec 005; harmonic σ or conditional start for the OU model.
 
 ## Open questions
-**First real London prices (2026-11-29; owner to decide)**
-- OU trend: the seasonal mean has one all-year trend (+0.030 °C/yr on 1991–2023), but January's own trend is about 0 (−0.0007, t −0.03). Projected to 2024 it lowers the Jan index by about 12 °C·day (401 vs 413), and that alone explains the OU Jan call at £347 vs £465–469 for the other methods (a normal at the OU mean and sd gives the same £346). Options: a per-month (or per-season) trend in `SeasonalMean`, or fitting the OU model on the contract months only. A spec 007 amendment.
-- OU variance: on Nov–Mar the simulated index variance is 0.65 of the detrended historical one (out of band). The daily AR(1) misses year-to-year persistence, so OU option prices on long seasons are probably too low. Options: a slow second AR component or a yearly random effect in the mean; or report OU only with a warning when the ratio is out of band.
+**First real London prices (2026-11-29; decided 2026-12-03)**
+- Decided: the OU trend question is closed without change (backtest: OU has the best Jan CRPS); the OU variance question is fixed by the yearly random effect (spec 007 amendment A).
+- ~~OU trend: the seasonal mean has one all-year trend (+0.030 °C/yr on 1991–2023), but January's own trend is about 0 (−0.0007, t −0.03). Projected to 2024 it lowers the Jan index by about 12 °C·day (401 vs 413), and that alone explains the OU Jan call at £347 vs £465–469 for the other methods (a normal at the OU mean and sd gives the same £346). Options: a per-month (or per-season) trend in `SeasonalMean`, or fitting the OU model on the contract months only. A spec 007 amendment.~~
+- ~~OU variance: on Nov–Mar the simulated index variance is 0.65 of the detrended historical one (out of band). The daily AR(1) misses year-to-year persistence, so OU option prices on long seasons are probably too low. Options: a slow second AR component or a yearly random effect in the mean; or report OU only with a warning when the ratio is out of band.~~
 - Backtest evidence (spec 008, 2026-12-01): Jan OU is not worse than the others over 2001–2024 (paired CRPS −2.35 ± 1.41 vs DETRENDED_NORMAL); the 2024 gap was a bad year, not a pattern. Detrending January slightly hurts (+1.8 vs NORMAL, inconclusive; driven by 2008–10). Nov–Mar OU 90% coverage 0.74 with misses mostly on cold winters fits the variance shortfall (P ≈ 0.02 before window overlap): suggestive, not proven.
 
 **Spec 007 review findings (non-blocking; owner to decide)**

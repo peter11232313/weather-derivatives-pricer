@@ -159,40 +159,40 @@ Out:
   not evidence. The out-of-sample evidence is the backtest.
 
 ### Acceptance criteria
-- [ ] **AR-implied variance, known answer.** For a constant σ = 2 °C, φ = 0.5 and a 2-day season,
+- [x] **AR-implied variance, known answer.** For a constant σ = 2 °C, φ = 0.5 and a 2-day season,
   Var(X̄) = σ²/(1 − φ²) · (2 + 2φ)/4 = 4/0.75 · 3/4 = 4.0 (tolerance 1e-12). For φ = 0, a
   31-day month gives σ²/31. The exact recursion equals the closed form
   σ²/(1 − φ²) · [n + 2Σ_{k=1}^{n−1}(n − k)φ^k]/n² for a constant σ, n = 1..60, to 1e-12.
-- [ ] **Estimate on simulated data.** Given 60 years simulated from a known model, the AR(1) of
+- [x] **Estimate on simulated data.** Given 60 years simulated from a known model, the AR(1) of
   London's φ and σ plus a true yearly effect σ_U = 1.0 °C (fixed seed), then the estimate is
   within 1.0 ± 3 standard errors. Given the same model with σ_U = 0 on a Nov–Mar contract
   (59 seasons), σ̂_U² ≤ 3·SE(observed variance), with the SE computed in the test from the true
   model (V·√(2/58), about 0.24 °C²). The seed is fixed before the first run; if this fails,
   escalate.
-- [ ] **Seasons used.** Given a fit window with one season missing a day, that season is skipped
+- [x] **Seasons used.** Given a fit window with one season missing a day, that season is skipped
   and `seasonCount` is one lower. A season crossing the window's end is not used.
-- [ ] **σ_U = 0 is today's model.** Given σ_U = 0, `simulate` with the yearly effect is
+- [x] **σ_U = 0 is today's model.** Given σ_U = 0, `simulate` with the yearly effect is
   bit-identical to today's `simulate`, for every field.
-- [ ] **U is applied per path.** Given a noise-free model (σ = 0, φ = 0) and σ_U = 1, then the
+- [x] **U is applied per path.** Given a noise-free model (σ = 0, φ = 0) and σ_U = 1, then the
   simulated index sd equals the sd implied by U alone: index = Σ_t max(0, base − S − U). For an
   all-heating season it is n_days · σ_U to Monte Carlo tolerance. The mean shifts only through
   the HDD kink.
-- [ ] **Reproducible.** The same seed gives bit-identical results; U is drawn from the `~seed`
+- [x] **Reproducible.** The same seed gives bit-identical results; U is drawn from the `~seed`
   generator.
-- [ ] **API.**
+- [x] **API.**
   - `POST /price` with `ou` reports `ou.model.yearlyEffect`, and its price equals the library's
     `simulate` with the estimated effect, bit for bit.
   - `POST /backtest` OU uses a per-target estimate from that target's training window, and
     parity with `WalkForwardBacktest.run` still holds.
   - Existing tests that pin OU numbers to the old model are updated to the new call (owner OK,
     open question 3).
-- [ ] **London, recorded, not a pass criterion.** Re-run `runLondonBacktest` and record the
+- [x] **London, recorded, not a pass criterion.** Re-run `runLondonBacktest` and record the
   following before and after in PROGRESS and DEVELOPMENT-LOG:
   - Jan and Nov–Mar OU coverage, mean CRPS and paired difference;
   - the Nov–Mar variance ratio and σ_U for target 2024.
 
   With the in-sample caution: the question was raised on these years.
-- [ ] All tests green, lint clean, Javadoc on public types; README, CHANGELOG, PROGRESS and
+- [x] All tests green, lint clean, Javadoc on public types; README, CHANGELOG, PROGRESS and
   DEVELOPMENT-LOG updated; PROGRESS Open questions A and B closed.
 
 ### Open questions
@@ -226,3 +226,13 @@ Planner findings (owner OK 2026-12-03):
 7. The fitted φ and σ absorb part of a yearly effect, so σ̂_U is biased low; small when U sits
    only on the accrual days, larger on real data. In-sample, AR-implied + σ_U² still matches
    the observed variance. The README says so.
+
+Results (2026-12-03, London, training from 1991, tick £20, 1 dp, OU 20,000 paths, seed 42;
+recorded, not a pass criterion; the question was raised on these years):
+- Walk-forward Nov–Mar K 1800, 23 targets: OU coverage 17/23 → 18/23, mean CRPS 81.99 → 80.86,
+  paired vs DETRENDED_NORMAL −1.09 ± 7.73 → −2.23 ± 7.35, payoff bias −£374 → −£233.
+- Walk-forward Jan K 400, 24 targets: OU CRPS 23.18 → 23.22, paired −2.35 → −2.32 ± 1.41,
+  coverage 22/24 unchanged.
+- `POST /price` target 2024 (1991–2023, 100,000 paths): Nov–Mar σ_U 0.486 °C (32 seasons,
+  observed 0.657, AR-implied 0.420 °C²), variance ratio 0.65 → 1.01, OU £396.11 → £573.0;
+  Jan σ_U 0 (33 seasons, observed 1.735 < AR-implied 1.842 °C²), price unchanged (£346.6).

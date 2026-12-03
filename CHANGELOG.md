@@ -21,6 +21,13 @@
   identical output. Library callers update their imports.
 
 ### Added
+- pricer (spec 007 amendment A): OU yearly random effect. Each simulated season adds one shift
+  U ~ N(0, σ_U²), σ_U estimated per contract on the fit window by the method of moments
+  (`OuYearlyEffect`; exact AR(1)-implied variance; 0 with fewer than 10 seasons or no excess).
+  Used by `POST /price` (new `ou.model.yearlyEffect`) and the backtest (per target, on its
+  training window). U comes from a second `~seed` generator, so σ_U = 0 is bit-identical to
+  spec 007. **Changes OU prices** where σ_U > 0: London Nov–Mar 2024 £396 → £573, variance
+  ratio 0.65 → 1.01. No new dependency.
 - pricer (spec 006 amendment E): `POST /backtest` serves the spec 008 walk-forward backtest:
   per-method summaries (bias ± SE, RMSE, 90% coverage, mean CRPS, paired CRPS difference vs
   DETRENDED_NORMAL) and per-target forecasts, the same numbers as `WalkForwardBacktest.run`.
