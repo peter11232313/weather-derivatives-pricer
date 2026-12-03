@@ -760,6 +760,8 @@ class PriceEndpointOuTest {
 
     // January 2001..2010 all lie in the window with every day: 10 seasons, enough to estimate
     assertEquals(10, effect.seasonCount(), "library seasonCount");
+    // a zero estimate would not show whether the effect reaches the price
+    assertTrue(effect.sigmaUC() > 0, () -> "fixture should give sigmaUC > 0: " + effect);
     JsonNode ou = r.get("ou");
     JsonNode ye = ou.get("model").get("yearlyEffect");
     assertNotNull(ye, () -> "missing ou.model.yearlyEffect: " + ou);

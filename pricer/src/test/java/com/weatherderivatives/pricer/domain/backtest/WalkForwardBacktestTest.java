@@ -204,6 +204,8 @@ class WalkForwardBacktestTest {
       OuYearlyEffect effect = OuYearlyEffect.estimate(model, temps, window, c);
       // training Januaries 1991..y-1: 10, 11, 12 seasons, all usable
       assertEquals(y - FIRST, effect.seasonCount(), "seasonCount for target " + y);
+      // a zero estimate would not show whether the effect reaches the forecast
+      assertTrue(effect.sigmaUC() > 0, "fixture should give sigmaUC > 0 for target " + y);
       OuSimulationPaths paths = OuSimulation.simulate(model, c, y, 500, 42L + y, effect);
       OuSimulationResult r = paths.result();
       double realised = SettlementIndex.indexHddDegC(c.forSeason(y), temps);
