@@ -91,7 +91,12 @@ final class PriceWebMapper {
             boxed(model.meanReversionPerDay()),
             model.seasonal().trendDegCPerYear(),
             List.copyOf(model.monthlySigmaC()),
-            boxed(d.residualLag1Autocorrelation()));
+            boxed(d.residualLag1Autocorrelation()),
+            new OuYearlyEffectDto(
+                ou.yearlyEffect().sigmaUC(),
+                ou.yearlyEffect().seasonCount(),
+                boxed(ou.yearlyEffect().observedVarianceC2()),
+                boxed(ou.yearlyEffect().arImpliedVarianceC2())));
     return new OuDto(
         r.targetSeasonYear(),
         r.paths(),

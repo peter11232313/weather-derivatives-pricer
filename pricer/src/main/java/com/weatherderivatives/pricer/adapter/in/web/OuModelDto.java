@@ -16,6 +16,7 @@ import java.util.List;
  * @param monthlySigmaC residual standard deviation per calendar month, January first, °C
  * @param residualLag1Autocorrelation lag-1 autocorrelation of the AR(1) residuals, or null when it
  *     is undefined
+ * @param yearlyEffect the yearly random effect used (spec 007 amendment A)
  */
 public record OuModelDto(
     LocalDate fitFirstDay,
@@ -26,4 +27,5 @@ public record OuModelDto(
     Double meanReversionPerDay,
     double trendDegCPerYear,
     List<Double> monthlySigmaC,
-    Double residualLag1Autocorrelation) {}
+    Double residualLag1Autocorrelation,
+    OuYearlyEffectDto yearlyEffect) {}

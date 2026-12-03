@@ -17,12 +17,15 @@ import com.weatherderivatives.pricer.domain.pricing.BurnAnalysis;
 import com.weatherderivatives.pricer.domain.pricing.DetrendedBurnAnalysis;
 import com.weatherderivatives.pricer.domain.pricing.IndexDistributionAnalysis;
 import com.weatherderivatives.pricer.domain.pricing.IndexDistributionResult;
+import com.weatherderivatives.pricer.domain.pricing.OuFitWindow;
 import com.weatherderivatives.pricer.domain.pricing.OuModel;
 import com.weatherderivatives.pricer.domain.pricing.OuModelFit;
 import com.weatherderivatives.pricer.domain.pricing.OuSimulation;
 import com.weatherderivatives.pricer.domain.pricing.OuSimulationPaths;
 import com.weatherderivatives.pricer.domain.pricing.OuSimulationResult;
+import com.weatherderivatives.pricer.domain.pricing.OuYearlyEffect;
 import com.weatherderivatives.pricer.domain.pricing.SeasonOutcome;
+import com.weatherderivatives.pricer.domain.pricing.YearlyEffectFixtures;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -143,8 +146,11 @@ class WalkForwardBacktestTest {
         "DETRENDED_NORMAL");
 
     OuModel model = OuModelFit.fit(TEMPS, LocalDate.of(1991, 1, 1), LocalDate.of(2002, 12, 31));
-    OuSimulationPaths paths = OuSimulation.simulate(model, c, 2003, 500, 42L + 2003);
-    OuSimulationResult r = OuSimulation.price(model, c, 2003, 500, 42L + 2003);
+    OuYearlyEffect effect =
+        OuYearlyEffect.estimate(
+            model, TEMPS, new OuFitWindow(LocalDate.of(1991, 1, 1), LocalDate.of(2002, 12, 31)), c);
+    OuSimulationPaths paths = OuSimulation.simulate(model, c, 2003, 500, 42L + 2003, effect);
+    OuSimulationResult r = OuSimulation.price(model, c, 2003, 500, 42L + 2003, effect);
     assertEquals(r, paths.result(), "simulate().result() equals price()");
     Forecast expectedOu =
         new Forecast(
@@ -177,6 +183,42 @@ class WalkForwardBacktestTest {
       assertEquals(List.of(Method.values()), new ArrayList<>(t.forecasts().keySet()));
     }
     assertEquals(3, result.summaries().get(Method.OU).targetCount());
+  }
+
+  // --- Spec 007 amendment A, AC7: OU uses a per-target yearly effect on its training window ---
+
+  @Test
+  void amendmentA_ac7_targets2001To2003_ouEqualsEstimatePlusSimulateOnTrainingWindow() {
+    // Data with a true yearly effect σ_U = 1 °C on January, so the estimate matters.
+    HddContract c = BacktestFixtures.januaryCall();
+    DailyTemps temps =
+        DailyTemps.of(
+            YearlyEffectFixtures.simulatedDays(
+                LocalDate.of(1991, 1, 1), LocalDate.of(2006, 3, 31), c, 1.0));
+
+    BacktestResult result = WalkForwardBacktest.run(c, temps, FIRST, 2001, 2003, OU);
+
+    for (int y = 2001; y <= 2003; y++) {
+      OuFitWindow window = OuFitWindow.of(c, FIRST, y - 1, y);
+      OuModel model = OuModelFit.fit(temps, window.firstDay(), window.lastDay());
+      OuYearlyEffect effect = OuYearlyEffect.estimate(model, temps, window, c);
+      // training Januaries 1991..y-1: 10, 11, 12 seasons, all usable
+      assertEquals(y - FIRST, effect.seasonCount(), "seasonCount for target " + y);
+      OuSimulationPaths paths = OuSimulation.simulate(model, c, y, 500, 42L + y, effect);
+      OuSimulationResult r = paths.result();
+      double realised = SettlementIndex.indexHddDegC(c.forSeason(y), temps);
+      Forecast expectedOu =
+          new Forecast(
+              r.expectedPayoffGbp(),
+              r.meanIndexHddDegC(),
+              r.sdIndexHddDegC(),
+              r.indexQ05HddDegC(),
+              r.indexQ95HddDegC(),
+              Crps.ensemble(paths.sortedIndexHddDegC(), realised),
+              r.indexQ05HddDegC() <= realised && realised <= r.indexQ95HddDegC());
+      assertEquals(
+          expectedOu, target(result, y).forecast(Method.OU).orElseThrow(), "OU target " + y);
+    }
   }
 
   // --- AC2: no look-ahead ---

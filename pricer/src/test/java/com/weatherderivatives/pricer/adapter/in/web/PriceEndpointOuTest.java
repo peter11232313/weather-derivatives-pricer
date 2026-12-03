@@ -27,11 +27,13 @@ import com.weatherderivatives.pricer.domain.pricing.DetrendedBurnAnalysis;
 import com.weatherderivatives.pricer.domain.pricing.DetrendedBurnResult;
 import com.weatherderivatives.pricer.domain.pricing.IndexDistributionAnalysis;
 import com.weatherderivatives.pricer.domain.pricing.IndexDistributionResult;
+import com.weatherderivatives.pricer.domain.pricing.OuFitWindow;
 import com.weatherderivatives.pricer.domain.pricing.OuModel;
 import com.weatherderivatives.pricer.domain.pricing.OuModelFit;
 import com.weatherderivatives.pricer.domain.pricing.OuSimulation;
 import com.weatherderivatives.pricer.domain.pricing.OuSimulationResult;
 import com.weatherderivatives.pricer.domain.pricing.OuVarianceRatio;
+import com.weatherderivatives.pricer.domain.pricing.OuYearlyEffect;
 import java.math.BigInteger;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -66,8 +68,9 @@ import tools.jackson.databind.node.ObjectNode;
 /**
  * Spec 006 amendment D through {@code POST /price}: the optional {@code ou} request object and the
  * daily OU simulation price in the response. Expected values are hand-computed (the noise-free
- * {@code flat12} file) or the library's own {@link OuModelFit#fit} plus {@link OuSimulation#price}
- * on the same {@link DailyTemps}, compared exactly.
+ * {@code flat12} file) or the library's own {@link OuModelFit#fit}, {@link OuYearlyEffect#estimate}
+ * (spec 007 amendment A) and {@link OuSimulation#price} with that effect on the same {@link
+ * DailyTemps}, compared exactly.
  *
  * <p>Fixture cities: {@code flat12}, {@code nojuly}, {@code trend}, {@code winter} have files;
  * {@code nofile} is configured but has no file; {@code paris} is not configured at all.
@@ -115,7 +118,11 @@ class PriceEndpointOuTest {
           "meanReversionPerDay",
           "trendDegCPerYear",
           "monthlySigmaC",
-          "residualLag1Autocorrelation");
+          "residualLag1Autocorrelation",
+          "yearlyEffect");
+
+  private static final Set<String> YEARLY_EFFECT_FIELDS =
+      Set.of("sigmaUC", "seasonCount", "observedVarianceC2", "arImpliedVarianceC2");
 
   private static final LocalDate FIT_FIRST = LocalDate.of(2001, 1, 1);
   private static final LocalDate FIT_LAST = LocalDate.of(2010, 12, 31);
@@ -306,7 +313,9 @@ class PriceEndpointOuTest {
 
     DailyTemps temps = DailyTemps.of(ApiTestSupport.winterDays());
     OuModel model = OuModelFit.fit(temps, FIT_FIRST, FIT_LAST);
-    OuSimulationResult sim = OuSimulation.price(model, contract, 2011, paths, seed);
+    OuYearlyEffect effect =
+        OuYearlyEffect.estimate(model, temps, new OuFitWindow(FIT_FIRST, FIT_LAST), contract);
+    OuSimulationResult sim = OuSimulation.price(model, contract, 2011, paths, seed, effect);
     double histSd =
         IndexDistributionAnalysis.runDetrended(contract, temps, 2001, 2010, 2011).sdIndexHddDegC();
 
@@ -364,6 +373,19 @@ class PriceEndpointOuTest {
     }
     assertNullableNumber(
         model.diagnostics().residualLag1Autocorrelation(), m, "residualLag1Autocorrelation");
+    assertYearlyEffect(effect, m);
+  }
+
+  /** Asserts {@code model.yearlyEffect} has exactly the four fields and equals {@code expected}. */
+  private static void assertYearlyEffect(OuYearlyEffect expected, JsonNode model) {
+    JsonNode ye = model.get("yearlyEffect");
+    assertNotNull(ye, () -> "missing ou.model.yearlyEffect in " + model);
+    assertTrue(ye.isObject(), () -> "yearlyEffect is not an object: " + model);
+    assertEquals(YEARLY_EFFECT_FIELDS, fieldNames(ye));
+    assertEquals(expected.sigmaUC(), num(ye, "sigmaUC"), "sigmaUC");
+    assertIntegral(expected.seasonCount(), ye, "seasonCount");
+    assertNullableNumber(expected.observedVarianceC2(), ye, "observedVarianceC2");
+    assertNullableNumber(expected.arImpliedVarianceC2(), ye, "arImpliedVarianceC2");
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -660,9 +682,16 @@ class PriceEndpointOuTest {
 
     DailyTemps temps = DailyTemps.of(ApiTestSupport.winterDays());
     OuModel model = OuModelFit.fit(temps, LocalDate.of(2002, 4, 1), LocalDate.of(2011, 12, 31));
-    OuSimulationResult sim = OuSimulation.price(model, contract, 2001, 1000, 11L);
+    OuYearlyEffect effect =
+        OuYearlyEffect.estimate(
+            model,
+            temps,
+            new OuFitWindow(LocalDate.of(2002, 4, 1), LocalDate.of(2011, 12, 31)),
+            contract);
+    OuSimulationResult sim = OuSimulation.price(model, contract, 2001, 1000, 11L, effect);
     JsonNode ou = r.get("ou");
     JsonNode m = ou.get("model");
+    assertYearlyEffect(effect, m);
     assertEquals("2002-04-01", m.get("fitFirstDay").asString());
     assertEquals("2011-12-31", m.get("fitLastDay").asString());
     assertIntegral(model.diagnostics().dayCount(), m, "dayCount");
@@ -711,5 +740,53 @@ class PriceEndpointOuTest {
 
     assertIntegral(2, ou, "paths");
     assertTrue(Double.isFinite(num(ou, "stdErrorGbp")), () -> "stdErrorGbp: " + ou);
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Spec 007 amendment A, AC7: ou.model.yearlyEffect and the price with the effect
+  // ---------------------------------------------------------------------------------------------
+
+  @Test
+  void amendmentA_ac7_winterJanuaryCallTenSeasons_yearlyEffectEqualsEstimate_priceBitIdentical()
+      throws Exception {
+    JsonNode r = assertOk(postPrice(mvc, januaryRequest("winter", 450.0, 20.0, ou(2000, 7L))));
+
+    DailyTemps temps = DailyTemps.of(ApiTestSupport.winterDays());
+    HddContract contract = januaryCall(450.0, 20.0);
+    OuModel model = OuModelFit.fit(temps, FIT_FIRST, FIT_LAST);
+    OuYearlyEffect effect =
+        OuYearlyEffect.estimate(model, temps, new OuFitWindow(FIT_FIRST, FIT_LAST), contract);
+    OuSimulationResult sim = OuSimulation.price(model, contract, 2011, 2000, 7L, effect);
+
+    // January 2001..2010 all lie in the window with every day: 10 seasons, enough to estimate
+    assertEquals(10, effect.seasonCount(), "library seasonCount");
+    JsonNode ou = r.get("ou");
+    JsonNode ye = ou.get("model").get("yearlyEffect");
+    assertNotNull(ye, () -> "missing ou.model.yearlyEffect: " + ou);
+    assertEquals(YEARLY_EFFECT_FIELDS, fieldNames(ye));
+    assertIntegral(10, ye, "seasonCount");
+    assertTrue(ye.get("observedVarianceC2").isNumber(), () -> "observed: " + ye);
+    assertTrue(ye.get("arImpliedVarianceC2").isNumber(), () -> "AR-implied: " + ye);
+    assertYearlyEffect(effect, ou.get("model"));
+    assertEquals(sim.expectedPayoffGbp(), num(ou, "expectedPayoffGbp"), "expectedPayoffGbp");
+    assertEquals(sim.stdErrorGbp(), num(ou, "stdErrorGbp"), "stdErrorGbp");
+    assertEquals(sim.meanIndexHddDegC(), num(ou, "meanIndexHddDegC"), "meanIndexHddDegC");
+    assertEquals(sim.sdIndexHddDegC(), num(ou, "sdIndexHddDegC"), "sdIndexHddDegC");
+    assertEquals(sim.indexQ05HddDegC(), num(ou, "indexQ05HddDegC"), "indexQ05HddDegC");
+    assertEquals(sim.indexQ95HddDegC(), num(ou, "indexQ95HddDegC"), "indexQ95HddDegC");
+  }
+
+  @Test
+  void amendmentA_ac7_flat12JanuaryCall_yearlyEffectSigmaExactlyZeroTenSeasons() throws Exception {
+    JsonNode r = assertOk(postPrice(mvc, januaryRequest("flat12", 100.0, 20.0, ou(50, 1L))));
+    JsonNode ye = r.get("ou").get("model").get("yearlyEffect");
+
+    assertNotNull(ye, () -> "missing ou.model.yearlyEffect: " + r);
+    assertEquals(YEARLY_EFFECT_FIELDS, fieldNames(ye));
+    // noise-free T = 12: exact-fit rule (amendment A planner finding 6) gives exactly 0
+    assertEquals(0.0, num(ye, "sigmaUC"), 0.0, "sigmaUC");
+    assertIntegral(10, ye, "seasonCount");
+    assertTrue(ye.get("observedVarianceC2").isNumber(), () -> "observed reported: " + ye);
+    assertTrue(ye.get("arImpliedVarianceC2").isNumber(), () -> "AR-implied reported: " + ye);
   }
 }
