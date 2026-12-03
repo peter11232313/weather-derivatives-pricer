@@ -230,9 +230,12 @@ Planner findings (owner OK 2026-12-03):
 Results (2026-12-03, London, training from 1991, tick £20, 1 dp, OU 20,000 paths, seed 42;
 recorded, not a pass criterion; the question was raised on these years):
 - Walk-forward Nov–Mar K 1800, 23 targets: OU coverage 17/23 → 18/23, mean CRPS 81.99 → 80.86,
-  paired vs DETRENDED_NORMAL −1.09 ± 7.73 → −2.23 ± 7.35, payoff bias −£374 → −£233.
+  paired vs DETRENDED_NORMAL −1.09 ± 7.73 → −2.23 ± 7.35, payoff bias −£374 → −£233. In the
+  expected direction but within noise (one more season of 23 covered).
 - Walk-forward Jan K 400, 24 targets: OU CRPS 23.18 → 23.22, paired −2.35 → −2.32 ± 1.41,
   coverage 22/24 unchanged.
 - `POST /price` target 2024 (1991–2023, 100,000 paths): Nov–Mar σ_U 0.486 °C (32 seasons,
   observed 0.657, AR-implied 0.420 °C²), variance ratio 0.65 → 1.01, OU £396.11 → £573.0;
   Jan σ_U 0 (33 seasons, observed 1.735 < AR-implied 1.842 °C²), price unchanged (£346.6).
+- Quant review (round 1, PASS) reproduced the London σ_U independently (Nov–Mar 0.48648 °C,
+  Jan 0) and the £573 price from the sd change; σ_U ≈ 0.26–0.64 °C at ±1 SE (32 seasons).

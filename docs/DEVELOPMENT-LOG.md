@@ -341,6 +341,7 @@ Contents
 | 5t.4 | Noise-free data gave σ_U ≈ 1e-15, breaking bit-identity. | Owner: an exact-fit rule mirroring `OuModelFit`'s, so rounding-level spread gives exactly 0. |
 | 5t.5 | Keeping today's OU numbers when there is no effect. | U comes from a second `L64X128MixRandom(~seed)` created only when σ_U > 0; the X stream is untouched. London Jan (σ_U 0) and all 9-season cases price exactly as before; the `/price` OK response differs only by the new `yearlyEffect` field. |
 | 5t.6 | Result on London. | Nov–Mar σ_U 0.49 °C, ratio 0.65 → 1.01 (near-identity in-sample), OU 2024 £396 → £573. Out of sample: Nov–Mar coverage 0.74 → 0.78, CRPS 81.99 → 80.86, paired −1.09 → −2.23 ± 7.35 (still within noise); Jan unchanged. Modest, in the expected direction; the in-sample caution stands because the question came from these years. |
+| 5t.7 | Review round 1 (code PASS, quant PASS). | Code: the AC7 wiring tests now also assert σ_U > 0 (strengthens only). Quant reproduced σ_U in Python from the parquet file (Nov–Mar 0.48648, Jan 0) and the £573 price from the sd change, confirmed the estimator, the O(n) recursion and the test bounds, and asked for σ_U's uncertainty (±1 SE ≈ 0.26–0.64 °C, about ±£60–70 on the price) and "within noise" outside the log; both added to README, spec and PROGRESS. |
 
 ## 6. Workflow lessons
 
