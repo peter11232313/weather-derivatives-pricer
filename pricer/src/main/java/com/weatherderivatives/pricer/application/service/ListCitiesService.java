@@ -61,6 +61,8 @@ public final class ListCitiesService implements ListCitiesUseCase {
     } catch (TemperatureDataException e) {
       return CityData.unavailable(city, currency, UnavailableReason.DATA_ERROR);
     }
+    // A zero-row file loads as an empty series (amendment F planner finding): data_error, checked
+    // here rather than through firstDay()'s NoSuchElementException.
     if (temps.size() == 0) {
       return CityData.unavailable(city, currency, UnavailableReason.DATA_ERROR);
     }
