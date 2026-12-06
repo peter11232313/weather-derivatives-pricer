@@ -580,8 +580,10 @@ In:
   - `ListCitiesService` in `application.service`, plain Java, a `@Bean` in `config`, reusing the
     `TemperatureSource` port and the settlement-currency map;
   - a web `CitiesController` and DTOs in `adapter.in.web`.
-- **Library:** small public additions `DailyTemps.firstDay()` and `DailyTemps.lastDay()`. An empty
-  `DailyTemps` cannot exist (the loader rejects empty files), and the Javadoc says so.
+- **Library:** small public additions `DailyTemps.firstDay()` and `DailyTemps.lastDay()`. They
+  throw `NoSuchElementException` on an empty series (as `SortedSet.first()` does). An empty
+  series is possible: the loader loads a zero-row file as one (planner finding, owner OK).
+  `/cities` reports such a city as unavailable with `"data_error"`.
 
 Out:
 - Caching. Every call loads every configured file. That is fine for a handful of cities and is
@@ -629,3 +631,9 @@ Out:
 Owner OK 2026-12-06, all recommendations: files are loaded to report each city's date range;
 `unavailableReason` is one of two codes with no message; a bad file marks only that city. Consumer:
 the `list_cities` tool of the private repository `weather-pricer-mcp-server`.
+
+Planner finding (owner OK 2026-12-06): the Scope wrongly said an empty `DailyTemps` cannot exist;
+the loader loads a zero-row file as an empty series, and existing tests pin that. Option (a) is
+chosen: `firstDay()`/`lastDay()` throw on an empty series and `/cities` reports it as
+`data_error`. No existing test changes. The error handler already maps `POST /cities` to 405
+with an `Allow` header, so it needs no change.
