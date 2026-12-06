@@ -1,9 +1,11 @@
 package com.weatherderivatives.pricer.config;
 
 import com.weatherderivatives.pricer.adapter.out.file.ParquetTemperatureSource;
+import com.weatherderivatives.pricer.application.port.in.ListCitiesUseCase;
 import com.weatherderivatives.pricer.application.port.in.PriceContractUseCase;
 import com.weatherderivatives.pricer.application.port.in.RunBacktestUseCase;
 import com.weatherderivatives.pricer.application.port.out.TemperatureSource;
+import com.weatherderivatives.pricer.application.service.ListCitiesService;
 import com.weatherderivatives.pricer.application.service.PriceContractService;
 import com.weatherderivatives.pricer.application.service.RunBacktestService;
 import org.springframework.context.annotation.Bean;
@@ -12,7 +14,8 @@ import org.springframework.context.annotation.Configuration;
 /**
  * Wires the pricer (ADR 0006, rules C1 and D6): the default {@link TemperatureSource} (Parquet
  * files in {@code pricer.data-dir}), the {@link PriceContractUseCase} and the {@link
- * RunBacktestUseCase}. The only place that knows the concrete classes.
+ * RunBacktestUseCase} and the {@link ListCitiesUseCase}. The only place that knows the concrete
+ * classes.
  */
 @Configuration
 public class PricingConfig {
@@ -57,5 +60,19 @@ public class PricingConfig {
   public RunBacktestUseCase runBacktestUseCase(
       TemperatureSource source, PricerProperties properties) {
     return new RunBacktestService(source, properties.settlementCurrency());
+  }
+
+  /**
+   * The list-cities use case (spec 006 amendment F).
+   *
+   * @param source where temperatures come from
+   * @param properties pricer configuration; its settlement-currency map decides which cities are
+   *     listed
+   * @return the use case
+   */
+  @Bean
+  public ListCitiesUseCase listCitiesUseCase(
+      TemperatureSource source, PricerProperties properties) {
+    return new ListCitiesService(source, properties.settlementCurrency());
   }
 }
