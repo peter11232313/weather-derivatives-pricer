@@ -311,6 +311,13 @@ cd pricer && ./gradlew bootRun          # reads data/pricer/<city>.parquet (from
 
 curl -s http://127.0.0.1:8080/health    # {"status":"ok"}
 
+curl -s http://127.0.0.1:8080/cities    # configured cities and their data (spec 006 amendment F)
+# {"cities":[{"city":"london","currency":"GBP","dataAvailable":true,"firstDay":"1991-01-01",
+#   "lastDay":"2024-12-31","dayCount":12419,"unavailableReason":null}]}
+# dayCount below the span means gaps; an unavailable city has "no_data" (no file) or "data_error"
+# (the file fails the loader's checks, or is empty; POST /price gives the detail as a 422).
+# Every call loads every configured file: fine for a handful of cities.
+
 curl -s -X POST http://127.0.0.1:8080/price -H 'Content-Type: application/json' -d '{
   "city": "london", "type": "CALL", "firstMonth": "2001-01", "lastMonth": "2001-01",
   "strikeHddDegC": 400, "tickGbpPerDegC": 20, "capGbp": null, "dailyHddDecimals": 1,

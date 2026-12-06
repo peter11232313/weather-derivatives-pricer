@@ -343,6 +343,16 @@ Contents
 | 5t.6 | Result on London. | Nov–Mar σ_U 0.49 °C, ratio 0.65 → 1.01 (near-identity in-sample), OU 2024 £396 → £573. Out of sample: Nov–Mar coverage 0.74 → 0.78, CRPS 81.99 → 80.86, paired −1.09 → −2.23 ± 7.35 (still within noise); Jan unchanged. Modest, in the expected direction; the in-sample caution stands because the question came from these years. |
 | 5t.7 | Review round 1 (code PASS, quant PASS). | Code: the AC7 wiring tests now also assert σ_U > 0 (strengthens only). Quant reproduced σ_U in Python from the parquet file (Nov–Mar 0.48648, Jan 0) and the £573 price from the sd change, confirmed the estimator, the O(n) recursion and the test bounds, and asked for σ_U's uncertainty (±1 SE ≈ 0.26–0.64 °C, about ±£60–70 on the price) and "within noise" outside the log; both added to README, spec and PROGRESS. |
 
+## 5u. Spec 006 amendment F — `GET /cities` (2026-12-06)
+
+| # | Difficulty / question | Resolution and rationale |
+| --- | --- | --- |
+| 5u.1 | Why a cities endpoint now? | The AI portfolio plan (gap analysis of 16 UK/HK AI-engineer ads) starts with an MCP server; its `list_cities` tool needs valid cities and date ranges before calling `/price` or `/backtest`. Owner chose a pricer endpoint over reading config in the MCP server. |
+| 5u.2 | The spec said an empty `DailyTemps` cannot exist. | Wrong: the loader loads a zero-row file as an empty series (pinned by existing tests). Owner chose: `firstDay()`/`lastDay()` throw `NoSuchElementException` on empty, and `/cities` reports it as `data_error`; no existing test changed. |
+| 5u.3 | Leaking internals. | The service catches by type and never reads messages; the DTO has no message field. A bad file's detail stays available through `/price` (422). |
+| 5u.4 | A test context without any configured city. | `@SpringBootTest(properties = "spring.config.name=no-such-config")` keeps `application.properties` (london=GBP) out; a precondition test asserts the empty map. |
+| 5u.5 | 405 for `POST /cities`. | Already mapped by the existing handler's Spring-error path (as `GET /price` shows); no handler change. |
+
 ## 6. Workflow lessons
 
 - **Tests first, always.** A red commit precedes every implementation; tests are never weakened. Reviews only ever added tests.
@@ -378,6 +388,7 @@ Contents
 | Hexagonal architecture for `pricer/`, with 8 deviations; migration in specs 009a/009b | [ADR 0006](decisions/0006-hexagonal-architecture.md), `docs/architecture.md` |
 | Use case `PriceContractUseCase` (OU limits on the port), Spring-free service as a `@Bean`, names `TemperatureSource`/`CityNotFoundException`/`InvalidRequestException` kept, one `OuFitWindow` | spec 009b, ADR 0006 |
 | `POST /backtest`: budget `paths × targets ≤ 500,000`, per-method arrays, `checkArguments` before the load, per-target detail always | spec 006 amendment E |
+| `GET /cities`: data range or reason per configured city, one bad file marks only itself, empty series is `data_error` | spec 006 amendment F |
 | OU yearly random effect, always on, σ_U by method of moments per contract (≥ 10 seasons, exact-fit rule), U from a `~seed` generator; per-month trend rejected | spec 007 amendment A |
 
 ## 8. Still open

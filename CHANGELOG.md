@@ -21,6 +21,11 @@
   identical output. Library callers update their imports.
 
 ### Added
+- pricer (spec 006 amendment F): `GET /cities` lists the configured cities with currency, data
+  range (`firstDay`, `lastDay`, `dayCount`) or `unavailableReason` (`no_data` / `data_error`); one
+  bad file marks only that city, and no message or path is exposed. `ListCitiesUseCase`,
+  Spring-free `ListCitiesService`, `CitiesController`. Library: `DailyTemps.firstDay()` /
+  `lastDay()`. For the MCP server's `list_cities` tool. No new dependency.
 - pricer (spec 007 amendment A): OU yearly random effect. Each simulated season adds one shift
   U ~ N(0, σ_U²), σ_U estimated per contract on the fit window by the method of moments
   (`OuYearlyEffect`; exact AR(1)-implied variance; 0 with fewer than 10 seasons or no excess).

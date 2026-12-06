@@ -592,29 +592,29 @@ Out:
 - Changes to `/price` or `/backtest`.
 
 ### Acceptance criteria
-- [ ] Given configured cities `london` (file 2001-01-01..2030-12-31, no gaps), `gappy` (the same
+- [x] Given configured cities `london` (file 2001-01-01..2030-12-31, no gaps), `gappy` (the same
   without 2013-01-15) and `nofile` (no file), then `GET /cities` returns 200 with three objects in
   the order `gappy`, `london`, `nofile`:
   - `gappy`: `dayCount` 10,956 (one gap);
   - `london`: `dayCount` 10,957, with `firstDay` 2001-01-01 and `lastDay` 2030-12-31;
   - `nofile`: `dataAvailable` false, `unavailableReason` `"no_data"`, and null range and count.
-- [ ] Given a configured city whose file fails the loader's checks (for example Tmin > Tmax), then
+- [x] Given a configured city whose file fails the loader's checks (for example Tmin > Tmax), then
   that city has `"data_error"` and the others are unaffected. The response contains no file path.
-- [ ] Given no configured city, then `{"cities": []}` with status 200.
-- [ ] **Exact field set** for the top level and each city object. Strict JSON: query parameters are
+- [x] Given no configured city, then `{"cities": []}` with status 200.
+- [x] **Exact field set** for the top level and each city object. Strict JSON: query parameters are
   ignored, and `POST /cities` gives 405 through the existing handler.
-- [ ] **Unit tests without Spring** for `ListCitiesService`, with a fake `TemperatureSource`:
+- [x] **Unit tests without Spring** for `ListCitiesService`, with a fake `TemperatureSource`:
   - available;
   - `CityNotFoundException` → `no_data`;
   - `TemperatureDataException` → `data_error`;
   - a `RuntimeException` propagates;
   - sorting;
   - the currency taken from the map.
-- [ ] **`DailyTemps.firstDay()`/`lastDay()` known answer:** days 2001-01-03, 2001-01-01 and
+- [x] **`DailyTemps.firstDay()`/`lastDay()` known answer:** days 2001-01-03, 2001-01-01 and
   2001-01-02 in any order give 2001-01-01 and 2001-01-03.
-- [ ] **`/price` and `/backtest` unchanged:** the 17-case matrix is byte-identical.
+- [x] **`/price` and `/backtest` unchanged:** the 17-case matrix is byte-identical.
   `ArchitectureTest` passes, and its layout check lists the new classes.
-- [ ] All tests green, spotless and javadoc clean. README API section (with the cost note),
+- [x] All tests green, spotless and javadoc clean. README API section (with the cost note),
   CHANGELOG, PROGRESS and DEVELOPMENT-LOG updated.
 
 ### Open questions
@@ -637,3 +637,7 @@ the loader loads a zero-row file as an empty series, and existing tests pin that
 chosen: `firstDay()`/`lastDay()` throw on an empty series and `/cities` reports it as
 `data_error`. No existing test changes. The error handler already maps `POST /cities` to 405
 with an `Allow` header, so it needs no change.
+
+Recorded 2026-12-06: `GET /cities` on the real data gives London 1991-01-01..2024-12-31, 12,419 days
+(the full span, no gaps); a configured city without a file gives `no_data`; `POST /cities` is 405.
+The `/price` 17-case matrix is byte-identical to the post-amendment-A baseline.
