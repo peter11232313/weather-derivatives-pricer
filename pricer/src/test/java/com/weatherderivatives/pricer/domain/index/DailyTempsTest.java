@@ -8,8 +8,12 @@ import com.weatherderivatives.pricer.domain.exception.TemperatureDataException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Contract tests for {@link DailyTemps} (spec 001). */
 class DailyTempsTest {
@@ -115,5 +119,60 @@ class DailyTempsTest {
   void spec007_find_nullDate_throwsNullPointerExceptionNamingDate() {
     DailyTemps temps = DailyTemps.of(List.of(new DailyTemp(LocalDate.of(2024, 1, 1), 10.0, 2.0)));
     assertMessageContains(assertThrows(NullPointerException.class, () -> temps.find(null)), "date");
+  }
+
+  // --- Spec 006 amendment F AC6: firstDay() / lastDay() ---
+
+  private static final LocalDate AC6_JAN1 = LocalDate.of(2001, 1, 1);
+  private static final LocalDate AC6_JAN2 = LocalDate.of(2001, 1, 2);
+  private static final LocalDate AC6_JAN3 = LocalDate.of(2001, 1, 3);
+
+  /** All 6 orders of 2001-01-03, 2001-01-01 and 2001-01-02. */
+  static Stream<List<LocalDate>> amendmentF_threeDayOrders() {
+    return Stream.of(
+        List.of(AC6_JAN3, AC6_JAN1, AC6_JAN2),
+        List.of(AC6_JAN3, AC6_JAN2, AC6_JAN1),
+        List.of(AC6_JAN1, AC6_JAN2, AC6_JAN3),
+        List.of(AC6_JAN1, AC6_JAN3, AC6_JAN2),
+        List.of(AC6_JAN2, AC6_JAN1, AC6_JAN3),
+        List.of(AC6_JAN2, AC6_JAN3, AC6_JAN1));
+  }
+
+  @ParameterizedTest(name = "[{index}] {0}")
+  @MethodSource("amendmentF_threeDayOrders")
+  void amendmentF_ac6_anyOrder_firstDayJan1LastDayJan3(List<LocalDate> order) {
+    List<DailyTemp> days = new ArrayList<>();
+    for (LocalDate d : order) {
+      days.add(new DailyTemp(d, 10.0, 2.0));
+    }
+    DailyTemps temps = DailyTemps.of(days);
+    assertEquals(AC6_JAN1, temps.firstDay());
+    assertEquals(AC6_JAN3, temps.lastDay());
+  }
+
+  @Test
+  void amendmentF_ac6_gapAcrossLeapDay_firstAndLastAreTheEnds() {
+    DailyTemps temps =
+        DailyTemps.of(
+            List.of(
+                new DailyTemp(LocalDate.of(2024, 3, 1), 10.0, 2.0),
+                new DailyTemp(LocalDate.of(2023, 12, 31), 10.0, 2.0),
+                new DailyTemp(LocalDate.of(2024, 2, 29), 10.0, 2.0)));
+    assertEquals(LocalDate.of(2023, 12, 31), temps.firstDay());
+    assertEquals(LocalDate.of(2024, 3, 1), temps.lastDay());
+  }
+
+  @Test
+  void amendmentF_ac6_singleDay_firstEqualsLast() {
+    DailyTemps temps = DailyTemps.of(List.of(new DailyTemp(LocalDate.of(2024, 2, 29), 10.0, 2.0)));
+    assertEquals(LocalDate.of(2024, 2, 29), temps.firstDay());
+    assertEquals(LocalDate.of(2024, 2, 29), temps.lastDay());
+  }
+
+  @Test
+  void amendmentF_ac6_emptySeries_firstDayAndLastDayThrowNoSuchElement() {
+    DailyTemps empty = DailyTemps.of(List.of());
+    assertThrows(NoSuchElementException.class, empty::firstDay);
+    assertThrows(NoSuchElementException.class, empty::lastDay);
   }
 }

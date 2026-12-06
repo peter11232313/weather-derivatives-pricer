@@ -1,6 +1,6 @@
 # Progress
 
-_Last updated: 2026-12-03_
+_Last updated: 2026-12-06_
 
 ## Done
 - **Spec 001 — HDD index engine**: merged to `main` via [PR #1](https://github.com/peter11232313/weather-derivatives-pricer/pull/1) (`733d5f3`). CI green on Linux.
@@ -67,7 +67,11 @@ _Last updated: 2026-12-03_
   - Jan call K400: burn £460.55 (se £100.85); normal £464.90 (μ 413.1, σ 39.8, G1 0.38); detrended slope −0.0007 ± 0.024 °C/yr (t −0.03), burn £463.76 / normal £468.59; **OU £346.61** (± £1.58; index mean 401.1, 5–95% 331.6–470.4), variance ratio 1.12 (in band). Realised Jan 2024 (out of sample): index 414.7, payoff £294.
   - Nov–Mar call K1800: burn £1,272.55 (se £314.81); normal £1,293.79 (μ 1,826.0, σ 126.9, G1 0.44); detrended slope +0.0236 ± 0.0151 °C/yr (t 1.56), burn £721.09 / normal £665.44; **OU £396.11** (± £2.60; index mean 1,752.0, 5–95% 1,590.6–1,914.2), **variance ratio 0.65 (out of band)**.
   - OU fit 1991-01-01..2023-12-31: 12,053 days, 12,052 pairs; φ 0.778 (κ 0.25/day); σ_m 1.46–1.85 °C (highest in winter); trend +0.030 °C/yr; residual lag-1 0.08. 2.6 s (Jan) and 8.6 s (Nov–Mar) per request.
-- **Spec 007 amendment A — OU yearly random effect**: on branch `feat/007a-ou-yearly-effect`.
+- **Spec 006 amendment F — `GET /cities`**: on branch `feat/006f-cities-endpoint`.
+  - `ListCitiesUseCase` + `CityData` (range or reason, no nulls), Spring-free `ListCitiesService`, `CitiesController`; `DailyTemps.firstDay()/lastDay()` (O(1), throw on empty; an empty series is `data_error`, owner OK).
+  - 1,195 Java tests green (54 new); `/price` matrix byte-identical. Real data: London 1991-01-01..2024-12-31, 12,419 days, no gaps.
+  - Consumer: the new private repo `weather-pricer-mcp-server` (step 1 of the AI portfolio plan: MCP server over `/cities`, `/price`, `/backtest`).
+- **Spec 007 amendment A — OU yearly random effect**: merged via [PR #37](https://github.com/peter11232313/weather-derivatives-pricer/pull/37).
   - `OuYearlyEffect` (method of moments per contract on the fit window, exact AR(1)-implied variance, ≥ 10 seasons, exact-fit rule), `OuSimulation` overloads (U per path from a `~seed` generator; σ_U = 0 bit-identical), wired into `POST /price` (`ou.model.yearlyEffect`) and the backtest (per target).
   - 1,141 Java tests green (877 before + 264 new incl. 240 parameterized); recovery tests on 59 simulated Nov–Mar seasons pass with seeds fixed before the first run. Four existing tests moved to the new call (owner OK).
   - London: Nov–Mar 2024 σ_U 0.49 °C, variance ratio 0.65 → 1.01, OU £396 → £573; Jan σ_U 0 (no excess). Walk-forward Nov–Mar OU coverage 0.74 → 0.78, CRPS 81.99 → 80.86, paired −1.09 → −2.23 ± 7.35: the expected direction but within noise; Jan unchanged. σ_U itself is uncertain (about 0.26–0.64 °C at ±1 SE), worth about ±£60–70 on the Nov–Mar price. `/price` error matrix byte-identical; the OK case differs only by the new field.
@@ -97,9 +101,10 @@ _Last updated: 2026-12-03_
   - Owner OKs: four existing-test edits (field sets gain `ou`, trailing `null`); `paths` 1 moved to the rejected cases.
 
 ## Next
-1. ERA5-vs-Met Office station bias check (needs observed Heathrow data).
-2. Extend the London data past 2024 (ERA5T for the latest months) for a live 2026/27 price.
-3. Later: Bean Validation and `ProblemDetail` (ADR 0006 deviations 5–6, an API change); CDD index, collars/strips; kernel-density amendment to spec 005; harmonic σ or conditional start for the OU model.
+1. **MCP server** in the new repo `weather-pricer-mcp-server` (spec 001 there), then evals, agent, AWS, observability (AI portfolio plan, 2026-12-06).
+2. ERA5-vs-Met Office station bias check: spec 010 approved on branch `feat/010-station-bias-check`; waiting for the owner's MIDAS Open Heathrow files (the `_q` encoding, 12 h vs 24 h records and the station folder are confirmed from one file before the loader).
+3. Extend the London data past 2024 (ERA5T for the latest months) for a live 2026/27 price.
+4. Later: Bean Validation and `ProblemDetail` (ADR 0006 deviations 5–6, an API change); CDD index, collars/strips; kernel-density amendment to spec 005; harmonic σ or conditional start for the OU model.
 
 ## Open questions
 **First real London prices (2026-11-29; decided 2026-12-03)**

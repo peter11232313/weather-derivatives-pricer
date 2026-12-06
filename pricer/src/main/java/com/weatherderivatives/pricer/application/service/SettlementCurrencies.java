@@ -1,6 +1,7 @@
 package com.weatherderivatives.pricer.application.service;
 
 import com.weatherderivatives.pricer.domain.exception.CityNotFoundException;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeSet;
@@ -22,6 +23,15 @@ final class SettlementCurrencies {
    */
   SettlementCurrencies(Map<String, String> byCity) {
     this.byCity = Map.copyOf(Objects.requireNonNull(byCity, "settlementCurrencyByCity"));
+  }
+
+  /**
+   * The configured cities, sorted by name.
+   *
+   * @return an immutable sorted list; empty when none is configured
+   */
+  List<String> cities() {
+    return List.copyOf(new TreeSet<>(byCity.keySet()));
   }
 
   /**

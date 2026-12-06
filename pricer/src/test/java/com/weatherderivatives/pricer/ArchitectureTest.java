@@ -197,6 +197,17 @@ class ArchitectureTest {
           ROOT + ".adapter.in.web.TargetOutcomeDto",
           ROOT + ".adapter.in.web.ForecastDto");
 
+  /** Classes spec 006 amendment F adds for {@code GET /cities} (string names, as above). */
+  private static final List<String> CITIES_CLASSES =
+      List.of(
+          ROOT + ".application.port.in.ListCitiesUseCase",
+          ROOT + ".application.port.in.CityData",
+          ROOT + ".application.service.ListCitiesService",
+          ROOT + ".adapter.in.web.CitiesController",
+          ROOT + ".adapter.in.web.CitiesWebMapper",
+          ROOT + ".adapter.in.web.CitiesResponse",
+          ROOT + ".adapter.in.web.CityDto");
+
   /** Simple names that spec 009b removes from {@code adapter.in.web}. */
   private static final List<String> REMOVED_WEB_CLASSES =
       List.of(
@@ -438,6 +449,19 @@ class ArchitectureTest {
       }
     }
     assertTrue(missing.isEmpty(), () -> "missing backtest classes: " + missing);
+  }
+
+  // --- Spec 006 amendment F AC7: cities layout ----------------------------------------------
+
+  @Test
+  void amendmentF_layout_citiesClassesInPlace() {
+    List<String> missing = new ArrayList<>();
+    for (String name : CITIES_CLASSES) {
+      if (!production.contain(name)) {
+        missing.add(name);
+      }
+    }
+    assertTrue(missing.isEmpty(), () -> "missing cities classes: " + missing);
   }
 
   // --- Spec 009b AC6: exceptions --------------------------------------------------------------
