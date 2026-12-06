@@ -549,3 +549,83 @@ Planner findings (owner OK 2026-12-02, with the plan):
 Implementation note: London Nov–Mar (23 targets × 20,000 paths) takes about 30 s from the jar
 and about 64 s under `./gradlew bootRun`, whose JVM runs with `-XX:TieredStopAtLevel=1`;
 the README says so.
+
+## Amendment F — `GET /cities` (approved 2026-12-06)
+
+### Why
+A client has no way to find out which cities the API can price, or over which dates, short of
+trial and error. A wrong city gives a 404, and a season outside the data gives a 422. The MCP
+server (repository `weather-pricer-mcp-server`) needs this for its `list_cities` tool, so an agent
+can pick a valid city and season window before calling `/price` or `/backtest`.
+
+### Scope
+In:
+- **`GET /cities`**, JSON out, localhost only, errors through the same handler. Response:
+  `{"cities": [ … ]}`, sorted by city name. One object per city configured in
+  `pricer.settlement-currency`:
+  - `city`, `currency`;
+  - `dataAvailable`: true when the city's data loaded;
+  - `firstDay`, `lastDay`: the first and last dates in the city's data (ISO), or null when not
+    available;
+  - `dayCount`: days with data, or null when not available. Gaps are possible: a range of N days
+    with `dayCount` < N has gaps;
+  - `unavailableReason`: null when available; `"no_data"` for a missing file or an invalid name;
+    `"data_error"` for a file that fails the loader's checks. The message is not exposed: a
+    client gets the detail by calling `/price`, which returns it as a 422.
+- **One bad city does not fail the list.** Each city is loaded on its own. A missing or invalid
+  file marks only that city unavailable. Any other exception is a 500, as everywhere else.
+- **No configured city** → `{"cities": []}`, status 200.
+- **Hexagonal** (ADR 0006):
+  - a new inbound port `ListCitiesUseCase` with a result of domain records (`CityData`);
+  - `ListCitiesService` in `application.service`, plain Java, a `@Bean` in `config`, reusing the
+    `TemperatureSource` port and the settlement-currency map;
+  - a web `CitiesController` and DTOs in `adapter.in.web`.
+- **Library:** small public additions `DailyTemps.firstDay()` and `DailyTemps.lastDay()`. An empty
+  `DailyTemps` cannot exist (the loader rejects empty files), and the Javadoc says so.
+
+Out:
+- Caching. Every call loads every configured file. That is fine for a handful of cities and is
+  noted in the README; add a cache when cities grow.
+- Per-season completeness (which seasons are complete for a contract), station names, coordinates.
+- Changes to `/price` or `/backtest`.
+
+### Acceptance criteria
+- [ ] Given configured cities `london` (file 2001-01-01..2030-12-31, no gaps), `gappy` (the same
+  without 2013-01-15) and `nofile` (no file), then `GET /cities` returns 200 with three objects in
+  the order `gappy`, `london`, `nofile`:
+  - `gappy`: `dayCount` 10,956 (one gap);
+  - `london`: `dayCount` 10,957, with `firstDay` 2001-01-01 and `lastDay` 2030-12-31;
+  - `nofile`: `dataAvailable` false, `unavailableReason` `"no_data"`, and null range and count.
+- [ ] Given a configured city whose file fails the loader's checks (for example Tmin > Tmax), then
+  that city has `"data_error"` and the others are unaffected. The response contains no file path.
+- [ ] Given no configured city, then `{"cities": []}` with status 200.
+- [ ] **Exact field set** for the top level and each city object. Strict JSON: query parameters are
+  ignored, and `POST /cities` gives 405 through the existing handler.
+- [ ] **Unit tests without Spring** for `ListCitiesService`, with a fake `TemperatureSource`:
+  - available;
+  - `CityNotFoundException` → `no_data`;
+  - `TemperatureDataException` → `data_error`;
+  - a `RuntimeException` propagates;
+  - sorting;
+  - the currency taken from the map.
+- [ ] **`DailyTemps.firstDay()`/`lastDay()` known answer:** days 2001-01-03, 2001-01-01 and
+  2001-01-02 in any order give 2001-01-01 and 2001-01-03.
+- [ ] **`/price` and `/backtest` unchanged:** the 17-case matrix is byte-identical.
+  `ArchitectureTest` passes, and its layout check lists the new classes.
+- [ ] All tests green, spotless and javadoc clean. README API section (with the cost note),
+  CHANGELOG, PROGRESS and DEVELOPMENT-LOG updated.
+
+### Open questions
+1. **Load files to report ranges, or list configured cities only.** Recommended: load them. The
+   date range is what the MCP agent needs to choose a valid window. The alternative is cheap,
+   but returns names only.
+2. **`unavailableReason` codes.** Recommended: two codes and no message, so no internals leak.
+   The alternative is to include the loader's message, which names file paths and which the 422
+   bodies already expose (an open NIT from the spec 006 review).
+3. **Fail the whole list on a bad file, or mark that city only.** Recommended: mark only that
+   city, so one broken file doesn't hide the others.
+
+### Decision
+Owner OK 2026-12-06, all recommendations: files are loaded to report each city's date range;
+`unavailableReason` is one of two codes with no message; a bad file marks only that city. Consumer:
+the `list_cities` tool of the private repository `weather-pricer-mcp-server`.
