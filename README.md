@@ -425,3 +425,6 @@ How to read the numbers:
 
 ## Docs
 - Specs: `docs/specs/` · Decisions: `docs/decisions/` · Agent rules: `AGENTS.md`
+
+## Licence
+[MIT](LICENSE). ERA5 data is not included; it has its own licence from Copernicus.

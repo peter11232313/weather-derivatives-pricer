@@ -21,6 +21,7 @@
   identical output. Library callers update their imports.
 
 ### Added
+- MIT licence (`LICENSE`).
 - pricer (spec 006 amendment F): `GET /cities` lists the configured cities with currency, data
   range (`firstDay`, `lastDay`, `dayCount`) or `unavailableReason` (`no_data` / `data_error`); one
   bad file marks only that city, and no message or path is exposed. `ListCitiesUseCase`,
